@@ -62,7 +62,7 @@ h2 { font-size:22px; margin:6px 0 10px; color:#3C3A8F; }
 .tag { font-family:'Fredoka'; font-weight:600; font-size:14px; color:var(--blue); text-transform:uppercase; letter-spacing:1px; }
 .tag.boss { color:var(--red); }
 .pic { text-align:center; margin:4px 0 10px; }
-.pic svg { width:100%; max-width:340px; height:auto; }
+.pic svg { width:100%; max-width:340px; height:auto; display:block; margin:0 auto; } .pic svg.art { max-width:300px; margin-bottom:6px; }
 .pic.tap { cursor:pointer; }
 .tapme { font-size:14px; color:var(--orange); font-family:'Fredoka'; font-weight:600; text-align:center; margin-top:-4px; }
 .tip { background:#FFF8EA; border:2px dashed #F5D6A8; border-radius:14px; padding:8px 12px; margin-top:8px; font-size:16px; }
@@ -148,7 +148,7 @@ body.teach .wrap { max-width:none; padding:0; }
 .keybox { border:3px solid var(--red); border-radius:14px; padding:10px 14px; background:#FDECEC; font-size:17px; }
 #tans { margin-top:18px; display:flex; flex-direction:column; gap:10px; }
 .tanswer { display:flex; gap:14px; align-items:center; border:2px solid var(--line); border-radius:14px; padding:10px 14px; background:#fff; flex-wrap:wrap; }
-.tanswer.ok { border-color:#9FD6B2; background:var(--gbg); } .tanswer.no { border-color:#F5C4C4; background:var(--rbg); }
+.tanswer.ok { border-color:#9FD6B2; background:var(--gbg); } .twhy { flex-basis:100%; display:flex; gap:12px; align-items:flex-start; background:#fff; border-radius:12px; padding:10px 12px; } .twhy:empty { display:none; } .twhy h3 { margin:0 0 4px; font-family:'Fredoka'; color:var(--green); font-size:24px; } .twhy p { margin:0; font-size:20px; line-height:1.45; } .tanswer.no { border-color:#F5C4C4; background:var(--rbg); }
 .tanswer > b { font-family:'Fredoka'; min-width:90px; } .tv { flex:1; font-size:20px; } .tv .mpic svg { width:110px; }
 .tbtn { display:flex; gap:8px; }
 .tbtn button { font:inherit; font-family:'Fredoka'; font-weight:600; font-size:18px; border-radius:12px; padding:8px 18px; border:2px solid var(--line); background:#fff; }
@@ -747,6 +747,7 @@ function renderMatch(c, box) {
 
 var OKIC = '<span class="ic"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#2E8B57" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
 var NOIC = '<span class="ic"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M6 6l12 12M18 6L6 18" stroke="#C62828" stroke-width="3.2" stroke-linecap="round"/></svg></span>';
+var WHYC = {};
 var PRAISE = ["Great job!", "Correct!", "Brilliant!", "You got it!", "Super!"];
 function check(it, canon) {
   $("act").disabled = true;
@@ -1076,12 +1077,16 @@ function liveTeacher() {
       answers(); });
     fbStream("back", "", function (t) { BACK = t || {}; answers(); });
     push();
-  });
+  }, function () { push(); });
   function ctl() { return ST.mode === "part" ? { mode: "part", li: ST.li, pos: null } : ST.mode === "one" ? { mode: "one", pos: ST.pos, li: null } : { mode: "wait", pos: null, li: null }; }
   function push() {
     try { localStorage.setItem(CLS + "-ctl", JSON.stringify(ST)); } catch (e) {}
     draw();
-    if (!AUTH) return;
+    if (!AUTH) {   // not logged in: the phones never get the command, so say it on screen (26 Nov)
+      var tm = $("tmode"); tm.innerHTML = '<span style="color:#C62828;cursor:pointer;text-decoration:underline">ยังไม่ได้ล็อกอิน มือถือน้องจะไม่ได้รับคำสั่ง · แตะเพื่อล็อกอิน</span>';
+      tm.onclick = function () { tm.onclick = null; token().then(function () { location.reload(); }, function () { push(); }); };
+      return;
+    }
     var c = ctl(), batch = {};
     students().forEach(function (u) { Object.keys(c).forEach(function (k) { batch[u + "/" + k] = c[k]; }); });
     if (Object.keys(batch).length) fbWrite("PATCH", "back", "", batch);
@@ -1106,8 +1111,15 @@ function liveTeacher() {
       if (!a) return '<div class="tanswer"><b>' + esc(d.n) + '</b><span class="hint">' + (d.cur === k.id ? "thinking…" : "not sent yet") + '</span></div>';
       var res = a.auto ? (a.ok ? "right" + (a.tries > 1 ? " (try " + a.tries + ")" : "") : "not yet") : done ? (m.ok ? "marked right" : "marked not yet") : "";
       return '<div class="tanswer' + (done || a.auto ? (a.ok || (done && m.ok) ? " ok" : " no") : "") + '"><b>' + esc(d.n) + '</b><div class="tv">' + pickHtml(k.c, a.v) + '</div>' +
-        (a.auto ? '<span class="tres">' + res + '</span>' : '<span class="tbtn"><button data-u="' + u + '" data-ok="1"' + (done && m.ok ? ' class="on"' : "") + '>ถูก</button><button data-u="' + u + '" data-ok="0"' + (done && !m.ok ? ' class="on"' : "") + '>ยังไม่ถูก</button></span>') + '</div>';
+        (a.auto ? '<span class="tres">' + res + '</span>' : '<span class="tbtn"><button data-u="' + u + '" data-ok="1"' + (done && m.ok ? ' class="on"' : "") + '>ถูก</button><button data-u="' + u + '" data-ok="0"' + (done && !m.ok ? ' class="on"' : "") + '>ยังไม่ถูก</button></span>') +
+        ((a.auto ? a.ok : done && m.ok) ? '<div class="twhy" data-w="' + esc(u) + '"></div>' : "") + '</div>';
     }).join("");
+    box.querySelectorAll(".twhy").forEach(function (w) {   // right answer: the same praise + why the phone shows (26 Nov)
+      var u = w.getAttribute("data-w"), a = ((ROOM[u] || {}).a || {})[k.id]; if (!a || !k.c.x) return;
+      var ck = k.id + "|" + JSON.stringify(a.v), pr = PRAISE[(a.at || 0) % PRAISE.length];
+      function put(why) { w.innerHTML = OKIC + '<div><h3>' + pr + '</h3><p>' + esc(why || "Teacher View says you are right!") + '</p></div>'; if (INK.size) INK.size(); }
+      if (WHYC[ck] != null) put(WHYC[ck]); else unlock(k.id, a.v, k.c.x).then(function (why) { WHYC[ck] = why; put(why); });
+    });
     box.querySelectorAll("[data-ok]").forEach(function (b) { b.onclick = function () {
       var u = b.getAttribute("data-u"), a = ((ROOM[u] || {}).a || {})[k.id]; if (!a) return;
       fbWrite("PUT", "back", "/" + u + "/mark/" + k.id, { ok: b.getAttribute("data-ok") === "1", for: a.at });
