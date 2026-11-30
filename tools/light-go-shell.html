@@ -918,21 +918,26 @@ function pathSet(tree, path, data) {
   var o = tree; ks.slice(0, -1).forEach(function (k) { if (!o[k] || typeof o[k] !== "object") o[k] = {}; o = o[k]; });
   var last = ks[ks.length - 1]; if (data == null) delete o[last]; else o[last] = data; return tree;
 }
-function fbStream(root, path, onChange) {
-  var es = null, tree = {};
+function fbStream(root, path, onChange) {   // reconnects by itself: a phone that slept, lost Wi-Fi or went quiet gets the whole tree again (30 Nov)
+  var es = null, tree = {}, seen = 0, wait = null;
+  var later = function (ms) { if (!wait) wait = setTimeout(function () { wait = null; go(); }, ms); };
   var go = function () {
-    if (es) es.close();
+    if (es) es.close(); es = null; seen = Date.now();
     token().then(function (t) {
       var me = es = new EventSource(fbUrl(root, path, t));
-      var on = function (ty, fn) { me.addEventListener(ty, function (ev) { if (me === es) fn(ev.data ? JSON.parse(ev.data) : null); }); };
+      var on = function (ty, fn) { me.addEventListener(ty, function (ev) { if (me !== es) return; seen = Date.now(); fn(ev.data ? JSON.parse(ev.data) : null); }); };
       on("put", function (d) { tree = pathSet(tree, d.path, d.data); onChange(tree); });
       on("patch", function (d) { var b = d.path.replace(/\/+$/, ""); Object.keys(d.data || {}).forEach(function (k) { tree = pathSet(tree, b + "/" + k, d.data[k]); }); onChange(tree); });
+      on("keep-alive", function () {});
       on("auth_revoked", function () { AUTH.exp = 0; go(); });
-      on("cancel", function () { me.close(); net("อ่านไม่ได้: เช็ค Rules ใน Firebase"); });
-      me.onopen = function () { net(""); };
-      me.onerror = function () { net("หลุด กำลังต่อใหม่…"); };
-    }, function (e) { net("ต่อไม่ได้ (" + e.message + ")"); setTimeout(go, 5000); });
+      on("cancel", function () { me.close(); net("อ่านไม่ได้: เช็ค Rules ใน Firebase"); if (AUTH) AUTH.exp = 0; later(8000); });
+      me.onopen = function () { if (me === es) { seen = Date.now(); net(""); } };
+      me.onerror = function () { if (me !== es) return; net("หลุด กำลังต่อใหม่…"); if (me.readyState === 2) later(2000); };
+    }, function (e) { net("ต่อไม่ได้ (" + e.message + ")"); later(5000); });
   };
+  var wake = function () { if (document.hidden) return; if (!es || es.readyState === 2 || Date.now() - seen > 45000) go(); };
+  document.addEventListener("visibilitychange", wake); window.addEventListener("online", wake); window.addEventListener("pageshow", wake);
+  setInterval(function () { if (!document.hidden && es && Date.now() - seen > 75000) go(); }, 15000);   // Firebase sends keep-alive about every 30 s
   go();
 }
 function net(t) { var n = $("net"); if (n) { n.textContent = t; n.classList.toggle("hidden", !t); } }
