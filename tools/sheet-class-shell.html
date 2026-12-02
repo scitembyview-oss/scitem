@@ -135,7 +135,7 @@ body.game #coins{display:inline-flex}body.game.show:not(.pulling) #coins{display
 /* an exam class (CFG.game.exam; close1): no coins, one answer a question, results hidden until the teacher opens them, a countdown */
 body.exam #coins{display:none!important}
 #timer{display:none;align-items:center;gap:6px;font:700 18px var(--display);background:var(--card);border:2px solid var(--line);border-radius:22px;padding:2px 12px;min-height:40px;font-variant-numeric:tabular-nums}
-body.exam:not(.show) #timer{display:inline-flex}#timer .ic{width:18px;height:18px}
+body.exam:not(.show) #timer{display:inline-flex}body.exam #timer:empty{display:none!important}#timer .ic{width:18px;height:18px}
 #timer.low{border-color:#e9b949;background:#fff8e1}#timer.up{border-color:var(--bad);color:var(--bad);background:#fdecea}
 #sumBox .pass{font:800 18px var(--display);text-align:center;border-radius:12px;padding:8px}#sumBox .pass.y{background:var(--mint);color:var(--good)}#sumBox .pass.n{background:#fdecea;color:var(--bad)}
 .card .ch .exs{color:var(--fg);font-weight:700;margin-left:6px}.card .ch .exs.y{color:var(--good)}
@@ -926,7 +926,8 @@ const examLeft=()=>!EXAM||!EXMS?Infinity:ME.t0?ME.t0+EXMS-Date.now():EXMS;
 const mmss=ms=>{ms=Math.max(0,Math.ceil(ms/1000)*1000);const m=Math.floor(ms/60000),s=Math.floor(ms/1000)%60;return m+":"+String(s).padStart(2,"0");};
 let examWasUp=false;
 function examTick(){
-  if(!EXAM||STAFF||!EXMS)return;
+  if(!EXAM||STAFF)return;
+  if(!EXMS){const el=$("timer");el.innerHTML=examOpened>0?icon("check")+"ดูคะแนน":"";el.style.cursor=examOpened>0?"pointer":"";return;}   // no time limit (mins 0): only the score key, once opened
   if(!ME.t0&&idx>0){ME.t0=Date.now();save(K.me,ME);livePatch({t0:ME.t0});}
   const left=examLeft(),el=$("timer");
   el.innerHTML=examOpened>0?icon("check")+"ดูคะแนน":icon("clock")+(left<=0?"หมดเวลา":ME.t0?"เหลือ "+mmss(left):mmss(EXMS)+" (เริ่มเมื่อเปิดข้อ 1)");
@@ -1670,7 +1671,7 @@ function start(){
     document.addEventListener("visibilitychange",()=>{if(document.hidden)autoSave(true);else{flush();pullRed();}});
     if(!SHEET)addEventListener("storage",e=>{if(e.key===K.red)pullRed();});
     // View 2026-10-26: no Send button; the ink goes live to #live, and each page saves to the Sheet by itself as a backup
-    if(EXAM&&EXMS){examTick();setInterval(examTick,1000);if(ME.t0)livePatch({t0:ME.t0});$("timer").onclick=()=>{if(examOpened>0)examSum();};}
+    if(EXAM){examTick();setInterval(examTick,1000);if(EXMS&&ME.t0)livePatch({t0:ME.t0});$("timer").onclick=()=>{if(examOpened>0)examSum();};}
     $("send").hidden=true;
     liveTouch();
   }
