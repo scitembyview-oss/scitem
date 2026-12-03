@@ -685,6 +685,7 @@ for(const [pid,list] of Object.entries(QS))for(const q of list){QINFO[q.id]=Obje
 /* a game class (CFG.game = {skills, level}; heat5): each question has sec A (pre-test: marked on #live, shown when the teacher opens set A),
    D (the drill: bet 1–3 coins, boss ×2, first try counts) or B (post-test: marked at once); answers are final once sent in A and B */
 const GAME=CFG.game||null;if(GAME)document.body.classList.add("game");
+const SHOWFB=!!(GAME||CFG.pull)&&!!FB;      // #show lays a student's ink from Firebase over the page (game classes, or CFG.pull)
 const EXAM=GAME&&GAME.exam||null;if(EXAM)document.body.classList.add("exam");   // {pass, mins}: see EXAM below
 const SETA=EXAM?"ผลสอบ":"ชุด A";
 const QUEST=CFG.quest||null;if(QUEST)document.body.classList.add("quest");   // a quest class: see QUEST below
@@ -1649,14 +1650,15 @@ function start(){
       $("saveBtn").hidden=true;   // View 2026-10-26: #show shows no student work (that is #live)
       SHOWINK=load(K.show,{});
       // game classes (View 2026-10-27): #show can lay the student's ink and answers over the page (no key), on/off
-      if(GAME&&FB){$("tPull").hidden=false;$("stu").onchange=()=>{STU=$("stu").value;showPick();};}
+      // CFG.pull (build --show-work, View 2026-12-03): an ink-only class can do the same
+      if(SHOWFB){$("tPull").hidden=false;$("stu").onchange=()=>{STU=$("stu").value;showPick();};}
     }
     let busy=false;
-    const refresh=async()=>{if(busy||(SHOW&&!pull)||(SHOW&&GAME))return;busy=true;try{if(await pullAll())render();}finally{busy=false;}};
+    const refresh=async()=>{if(busy||(SHOW&&!pull)||(SHOW&&SHOWFB))return;busy=true;try{if(await pullAll())render();}finally{busy=false;}};
     setInterval(()=>{if(!document.hidden)refresh();},5000);
     document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});
     $("tPull").onclick=()=>{pull=!pull;$("tPull").setAttribute("aria-pressed",pull);document.body.classList.toggle("pulling",pull);
-      if(SHOW&&GAME){if(pull&&!showOn){showOn=true;showConnect();}showPick();return;}
+      if(SHOW&&SHOWFB){if(pull&&!showOn){showOn=true;showConnect();}showPick();return;}
       if(pull)refresh();render();};
     $("tKey").onclick=()=>{keyOn=!keyOn;$("tKey").setAttribute("aria-pressed",keyOn);render();};
     if(TEACHER)refresh();
@@ -1712,7 +1714,7 @@ function render(){
   const s=SENT[P(idx)];
   $("note").className="";
   if(TEACHER)$("note").textContent=s?`${STU} ส่งหน้านี้ ${new Date(s.at).toLocaleTimeString("th-TH",{hour:"2-digit",minute:"2-digit"})}`:"หน้านี้น้องยังไม่ส่ง";
-  else if(SHOW)$("note").textContent=pull?(s?`งานของ ${SHOW&&GAME?(STREE[STU]&&STREE[STU].n)||"":STU}`:"หน้านี้น้องยังไม่เขียน"):"";
+  else if(SHOW)$("note").textContent=pull?(s?`งานของ ${SHOW&&SHOWFB?(STREE[STU]&&STREE[STU].n)||"":STU}`:"หน้านี้น้องยังไม่เขียน"):"";
 }
 
 /* ---------- ink (vector strokes, 0..1 of the page) ---------- */
