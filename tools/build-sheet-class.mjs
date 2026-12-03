@@ -12,7 +12,7 @@
 // hidden until the teacher opens them on #live), no coins, a countdown of mins from leaving the cover, #live scores against pass. See EXAM in the shell.
 // Answer boxes: --answers <answers.json> (kept OUT of the repo, e.g. project files) = {q: [{id, page, name, parts: [{l, v, u, tol?} | {l, c: [choices], a} | {l, t: 1}]}]}; a part with nu: 1 is a number with no unit box (maths).
 // The labels and choices go into the page; the values (v, u, a) only into key.json. Use "-" as key.pdf for a class without key pages.
-// Usage: node tools/build-sheet-class.mjs <student.pdf> <key.pdf|-> <title> <teacher code> <out dir> <class id> [--local] [--answers <file>]
+// Usage: node tools/build-sheet-class.mjs <student.pdf> <key.pdf|-> <title> <teacher code> <out dir> <class id> [--local] [--answers <file>] [--kmap 1,1,2,...]
 //   e.g. node tools/build-sheet-class.mjs lesson3-student.pdf lesson3-key.pdf "Living Things and Weather" <code> public/class/sci3 sci3
 //   or: node tools/build-sheet-class.mjs --reshell public/class/sci3   (after editing the shell only)
 //   or: node tools/build-sheet-class.mjs --hints public/class/cb2h <hints.json> <code>   (drawn Hint 1 / Hint 2 per question)
@@ -74,7 +74,10 @@ function firebase() {
 }
 const local = args.includes('--local');
 const ai = args.indexOf('--answers'), ansFile = ai >= 0 ? args[ai + 1] : null;
-const [stuPdf, keyPdf, title, tCode, out, id] = args.filter((a, i) => a !== '--local' && (ai < 0 || (i !== ai && i !== ai + 1)));
+// --kmap 1,1,2,...: a short key (e.g. a quick answer key) for a sheet: for each student page, the key page (1-based) the hidden screen opens on
+const mi = args.indexOf('--kmap'), kmapArg = mi >= 0 ? args[mi + 1].split(',').map((x) => +x - 1) : null;
+const skip = new Set([ai, ai + 1, mi, mi + 1].filter((i, k) => (k < 2 ? ai : mi) >= 0));
+const [stuPdf, keyPdf, title, tCode, out, id] = args.filter((a, i) => a !== '--local' && !skip.has(i));
 if (!stuPdf || !keyPdf || !title || !tCode || !out || !id) {
   console.error('usage: node tools/build-sheet-class.mjs <student.pdf> <key.pdf> <title> <teacher code> <out dir> <class id> [--local]');
   process.exit(1);
@@ -88,7 +91,7 @@ for (const f of readdirSync(join(out, 'p'))) rmSync(join(out, 'p', f));
 const tmpS = mkdtempSync(join(tmpdir(), 'sc-s-')), tmpK = mkdtempSync(join(tmpdir(), 'sc-k-'));
 const sp = render(stuPdf, tmpS), kp = keyPdf === '-' ? [] : render(keyPdf, tmpK, 70, 1100);
 const ansAll = ansFile ? JSON.parse(readFileSync(ansFile, 'utf8')) : {}, ansQ = ansAll.q || [];
-const kpaged = ansQ.length && ansQ.every((q) => q.kpage);   // a tutor sheet laid out its own way: each question says its key page
+const kpaged = (ansQ.length && ansQ.every((q) => q.kpage)) || !!kmapArg;   // a tutor sheet laid out its own way: each question says its key page
 if (kp.length && !kpaged && sp.length !== kp.length) throw new Error(`the key has ${kp.length} pages, the student sheet ${sp.length}: they must match page for page`);
 sp.forEach((f, i) => renameSync(join(tmpS, f), join(out, 'p', 'p' + String(i + 1).padStart(2, '0') + '.jpg')));
 const qs = {}, answers = {};
@@ -105,7 +108,8 @@ for (const q of ansQ) {
   answers[q.id] = q.parts.map((p) => (p.c ? { c: 1, a: p.a } : p.t ? { t: 1 } : { v: p.v, u: p.u ?? '', ...(p.tol ? { tol: p.tol } : {}), ...(p.nu ? { nu: 1 } : {}) }));
 }
 // kmap[student page] = the key page to open for it (the first question on that page, else the page before's)
-if (kpaged) for (let i = 0, last = 0; i < sp.length; i++) { const q = ansQ.find((x) => x.page === i + 1); if (q) last = q.kpage - 1; kmap.push(last); }
+if (kmapArg) { if (kmapArg.length !== sp.length || kmapArg.some((k) => !(k >= 0 && k < kp.length))) throw new Error(`--kmap needs ${sp.length} page numbers from 1 to ${kp.length}`); kmap.push(...kmapArg); }
+else if (kpaged) for (let i = 0, last = 0; i < sp.length; i++) { const q = ansQ.find((x) => x.page === i + 1); if (q) last = q.kpage - 1; kmap.push(last); }
 // a quest class (bdog1): the worked solution of each stage (shown on the students' screens when the teacher opens it) stays in the key
 const plain = new TextEncoder().encode(JSON.stringify({ pages: kp.map((f) => readFileSync(join(tmpK, f)).toString('base64')), answers, ...(kpaged ? { kmap, kq, kh } : {}), ...(ansAll.sol ? { sol: ansAll.sol } : {}) }));
 rmSync(tmpS, { recursive: true }); rmSync(tmpK, { recursive: true });
