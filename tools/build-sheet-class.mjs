@@ -74,7 +74,7 @@ function firebase() {
 }
 const local = args.includes('--local');
 const ai = args.indexOf('--answers'), ansFile = ai >= 0 ? args[ai + 1] : null;
-const [stuPdf, keyPdf, title, tCode, out, id] = args.filter((a, i) => a !== '--local' && i !== ai && i !== ai + 1);
+const [stuPdf, keyPdf, title, tCode, out, id] = args.filter((a, i) => a !== '--local' && (ai < 0 || (i !== ai && i !== ai + 1)));
 if (!stuPdf || !keyPdf || !title || !tCode || !out || !id) {
   console.error('usage: node tools/build-sheet-class.mjs <student.pdf> <key.pdf> <title> <teacher code> <out dir> <class id> [--local]');
   process.exit(1);
