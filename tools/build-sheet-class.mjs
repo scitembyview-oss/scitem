@@ -12,7 +12,7 @@
 // hidden until the teacher opens them on #live), no coins, a countdown of mins from leaving the cover, #live scores against pass. See EXAM in the shell.
 // Answer boxes: --answers <answers.json> (kept OUT of the repo, e.g. project files) = {q: [{id, page, name, parts: [{l, v, u, tol?} | {l, c: [choices], a} | {l, t: 1}]}]}; a part with nu: 1 is a number with no unit box (maths).
 // The labels and choices go into the page; the values (v, u, a) only into key.json. Use "-" as key.pdf for a class without key pages.
-// Usage: node tools/build-sheet-class.mjs <student.pdf> <key.pdf|-> <title> <teacher code> <out dir> <class id> [--local] [--answers <file>] [--kmap 1,1,2,...]
+// Usage: node tools/build-sheet-class.mjs <student.pdf> <key.pdf|-> <title> <teacher code> <out dir> <class id> [--local] [--answers <file>] [--kmap 1,1,2,...] [--show-work]
 //   e.g. node tools/build-sheet-class.mjs lesson3-student.pdf lesson3-key.pdf "Living Things and Weather" <code> public/class/sci3 sci3
 //   or: node tools/build-sheet-class.mjs --reshell public/class/sci3   (after editing the shell only)
 //   or: node tools/build-sheet-class.mjs --hints public/class/cb2h <hints.json> <code>   (drawn Hint 1 / Hint 2 per question)
@@ -77,7 +77,7 @@ const ai = args.indexOf('--answers'), ansFile = ai >= 0 ? args[ai + 1] : null;
 // --kmap 1,1,2,...: a short key (e.g. a quick answer key) for a sheet: for each student page, the key page (1-based) the hidden screen opens on
 const mi = args.indexOf('--kmap'), kmapArg = mi >= 0 ? args[mi + 1].split(',').map((x) => +x - 1) : null;
 const skip = new Set([ai, ai + 1, mi, mi + 1].filter((i, k) => (k < 2 ? ai : mi) >= 0));
-const [stuPdf, keyPdf, title, tCode, out, id] = args.filter((a, i) => a !== '--local' && !skip.has(i));
+const [stuPdf, keyPdf, title, tCode, out, id] = args.filter((a, i) => a !== '--local' && a !== '--show-work' && !skip.has(i));
 if (!stuPdf || !keyPdf || !title || !tCode || !out || !id) {
   console.error('usage: node tools/build-sheet-class.mjs <student.pdf> <key.pdf> <title> <teacher code> <out dir> <class id> [--local]');
   process.exit(1);
@@ -118,7 +118,7 @@ writeFileSync(join(out, 'key.json'), JSON.stringify(await seal(tCode, plain)));
 
 const sheet = local ? null : /CLASS_SHEET_URL\s*=\s*'([^']*)'/.exec(readFileSync(new URL('../src/data/catalog.ts', import.meta.url), 'utf8'))[1];
 if (!local && !sheet) throw new Error('CLASS_SHEET_URL is empty in src/data/catalog.ts (or build with --local)');
-const cfg = { id, title, pages: sp.length, sheet, fb: local ? null : firebase(), ...(ansFile ? { qs } : {}), ...(ansAll.exam && !ansAll.skills ? { game: { skills: [], level: {}, exam: { pass: ansAll.exam.pass || 0, mins: ansAll.exam.mins || 0 } } } : {}),
+const cfg = { id, title, pages: sp.length, sheet, fb: local ? null : firebase(), ...(args.includes('--show-work') ? { pull: 1 } : {}), ...(ansFile ? { qs } : {}), ...(ansAll.exam && !ansAll.skills ? { game: { skills: [], level: {}, exam: { pass: ansAll.exam.pass || 0, mins: ansAll.exam.mins || 0 } } } : {}),
   ...(ansAll.skills ? { game: { skills: ansAll.skills, level: ansAll.level || {}, ...(ansAll.neg ? { neg: 1 } : {}), ...(ansAll.manual ? { manual: 1 } : {}), ...(ansAll.regrade ? { regrade: ansAll.regrade } : {}) } } : {}),
   ...(ansAll.quest ? { quest: ansAll.quest } : {}),
   ...(ansAll.toc ? { toc: ansAll.toc } : {}),   // a contents page: {page, rows: [{t, pg, x0, x1, y0, y1}]} (public: titles and page numbers only)   // a quest class: stages the teacher moves through, the data bar, coins 2/1/0 (see GAME QUEST in the shell)
