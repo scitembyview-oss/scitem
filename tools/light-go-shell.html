@@ -1267,7 +1267,8 @@ else if (S.name) pathScreen(); else nameScreen();
     "#tfix .st{font-size:13px;border-radius:99px;padding:2px 8px;white-space:nowrap}" +
     "#tfix .g{background:#E3F4EA;color:#2E8B57}#tfix .y{background:#FFF1DC;color:#B26A00}#tfix .r{background:#FDE7E7;color:#C62828}" +
     "#tfix button{font:inherit;font-size:14px;border:1.5px solid #CBD3DD;background:#fff;border-radius:10px;padding:5px 10px;cursor:pointer}" +
-    "#tfix button.on{background:#2E8B57;border-color:#2E8B57;color:#fff}#tfix .cl{float:right}";
+    "#tfix button.on{background:#2E8B57;border-color:#2E8B57;color:#fff}#tfix .cl{float:right}" +
+    "#tfix .ex{font-size:14px;color:#5B6676;margin:0 0 10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}#tfix .ex button{border-color:#2F80C9;color:#2F80C9}";
   document.head.appendChild(css);
   function card(id) { var p = id.split("-"), L = DATA.lessons[+p[0]]; return L && L.cards[+p[1]]; }
   function rows(u) {   // every non-teach card this student answered, in lesson order
@@ -1281,8 +1282,22 @@ else if (S.name) pathScreen(); else nameScreen();
       });
   }
   function score(u) { var s = { xp: 0, right: 0, first: 0 }; rows(u).forEach(function (r) { s.xp += r.pts; if (r.ok) s.right++; if (r.first) s.first++; }); return s; }
+  function table(us) {   // one row per student x question (every question, answered or not) + a total row per student
+    var out = [["นักเรียน", "Part", "ข้อ", "เรื่อง", "คำตอบที่ส่ง", "ผล", "ลองกี่ครั้ง", "XP", "เวลา"]];
+    us.forEach(function (u) {
+      var d = ROOM[u] || {}, a = d.a || {}, by = {}; rows(u).forEach(function (r) { by[r.id] = r; });
+      DATA.lessons.forEach(function (L, li) { L.cards.forEach(function (c, ci) { if (c.type === "teach") return;
+        var id = li + "-" + ci, r = by[id], v = a[id] ? a[id].v : "";
+        if (typeof v !== "string") v = v == null ? "" : JSON.stringify(v);
+        out.push([d.n, (li + 1) + ". " + L.title, ci + 1, c.tag || "", v.replace(/\|/g, " → "),
+          !r ? "ยังไม่ได้ตอบ" : r.fix ? "ครูแก้เป็นถูก" : r.first ? "ถูกครั้งแรก" : r.ok ? "ถูก" : "ยังไม่ถูก",
+          r ? r.tries : "", r ? r.pts : 0, a[id] && a[id].at ? new Date(a[id].at).toLocaleString("th-TH") : ""]); }); });
+      var s = score(u); out.push([d.n, "รวม", "", "", "", "ถูก " + s.right + "/" + ALL + " · ถูกครั้งแรก " + s.first, "", s.xp, ""]);
+    });
+    return out;
+  }
   var ALL = 0; DATA.lessons.forEach(function (L) { L.cards.forEach(function (c) { if (c.type !== "teach") ALL++; }); });
-  var last = "", openU = null;
+  var last = "", openU = null, EXOK = 0;
   function draw() {
     var dots = document.getElementById("tdots"); if (!dots || typeof ROOM === "undefined") return;
     var box = document.getElementById("tscore");
@@ -1301,13 +1316,22 @@ else if (S.name) pathScreen(); else nameScreen();
     if (!el) { el = document.createElement("div"); el.id = "tfix"; document.body.appendChild(el);
       el.onclick = function (e) {
         if (e.target === el || e.target.closest(".cl")) { openU = null; el.remove(); return; }
+        var x = e.target.closest("[data-ex]");
+        if (x) { var k = x.getAttribute("data-ex"), us = k === "all" ? Object.keys(ROOM).filter(function (u) { return ROOM[u] && ROOM[u].n; }) : [openU], t = table(us);
+          if (k === "copy") { var tsv = t.map(function (r) { return r.map(function (v) { return String(v).replace(/[\t\n]/g, " "); }).join("\t"); }).join("\n");
+            (navigator.clipboard ? navigator.clipboard.writeText(tsv) : Promise.reject()).then(function () { EXOK = 1; x.textContent = "คัดลอกแล้ว ✓"; setTimeout(function () { EXOK = 0; }, 4000); }, function () { x.textContent = "คัดลอกไม่ได้ ใช้ CSV แทน"; }); }
+          else { var csv = "\ufeff" + t.map(function (r) { return r.map(function (v) { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(","); }).join("\r\n");
+            var a2 = document.createElement("a"); a2.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+            a2.download = DATA.id + "-" + (k === "all" ? "all" : ROOM[openU].n.replace(/[^\w\u0E00-\u0E7F-]+/g, "_")) + "-" + new Date().toISOString().slice(0, 10) + ".csv";
+            document.body.appendChild(a2); a2.click(); setTimeout(function () { URL.revokeObjectURL(a2.href); a2.remove(); }, 1000); }
+          return; }
         var b = e.target.closest("[data-fix]"); if (!b) return;
         var id = b.getAttribute("data-fix"), on = b.classList.contains("on");
         b.disabled = true;
         fbWrite(on ? "DELETE" : "PUT", "back", "/" + openU + "/fix/" + id, on ? null : true);
       }; }
     var s = score(openU), rs = rows(openU);
-    el.innerHTML = '<div class="bx"><button class="cl">ปิด</button><h3>' + esc(ROOM[openU].n) + ' · ' + s.xp + ' XP</h3>' +
+    el.innerHTML = '<div class="bx"><button class="cl">ปิด</button><div class="ex">ตารางผล: <button data-ex="copy">' + (EXOK ? "คัดลอกแล้ว ✓" : "คัดลอก (วางใน Sheets/Excel)") + '</button> <button data-ex="csv">ดาวน์โหลด CSV</button> <button data-ex="all">CSV ทุกคน</button></div><h3>' + esc(ROOM[openU].n) + ' · ' + s.xp + ' XP</h3>' +
       '<p>ถูก ' + s.right + '/' + ALL + ' ข้อ · ถูกครั้งแรก ' + s.first + ' · น้องกดพลาด แตะ "นับว่าถูก" ข้อนั้นได้ 10 XP เหมือนถูกครั้งแรก</p>' +
       (rs.length ? rs.map(function (r) {
         var p = r.id.split("-"), st = r.fix ? '<span class="st g">ครูแก้เป็นถูก</span>' : r.first ? '<span class="st g">ถูกครั้งแรก</span>' :
