@@ -795,6 +795,13 @@ async function sendAns(card){
     if(!r.ok)throw new Error("HTTP "+r.status);
   }catch(e){d.k=0;save(K.ans,MYANS);ansStatus();setNet("ส่งคำตอบไม่ได้ ลองกดส่งใหม่");}
 }
+// View 2026-12-09: answers on #live went missing; an exam student's iPad still has them (K.ans), so opening the page sends every sent answer up again
+async function resendAns(){
+  if(!EXAM||!FB||STAFF)return;
+  const o={};for(const [id,d] of Object.entries(MYANS))if(d&&d.k&&QINFO[id])o["ans/"+id]={v:d.v,k:d.k};
+  if(!Object.keys(o).length)return;
+  try{const tok=await fbToken();await fetch(fbUrl("/"+FBA.uid,tok),{method:"PATCH",body:JSON.stringify({n:ME.name||"",...o})});}catch(e){setTimeout(resendAns,5000);}
+}
 function startAns(){
   const box=$("ans");
   box.addEventListener("focusin",e=>{if(e.target.matches&&e.target.matches("input.num,input.unit"))lastNum=e.target;});
@@ -1690,6 +1697,7 @@ function start(){
     if(!SHEET)addEventListener("storage",e=>{if(e.key===K.red)pullRed();});
     // View 2026-10-26: no Send button; the ink goes live to #live, and each page saves to the Sheet by itself as a backup
     if(EXAM){examTick();setInterval(examTick,1000);if(EXMS&&ME.t0)livePatch({t0:ME.t0});$("timer").onclick=()=>{if(examOpened>0)examSum();};}
+    resendAns();
     if(TMS){tTick();setInterval(tTick,1000);if(ME.tt0)livePatch({tt0:ME.tt0});$("timer").addEventListener("click",tStart);}
     $("send").hidden=true;
     liveTouch();
