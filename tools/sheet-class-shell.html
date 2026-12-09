@@ -136,7 +136,7 @@ body.game #coins{display:inline-flex}body.game.show:not(.pulling) #coins{display
 body.exam #coins{display:none!important}
 #timer{display:none;align-items:center;gap:6px;font:700 18px var(--display);background:var(--card);border:2px solid var(--line);border-radius:22px;padding:2px 12px;min-height:40px;font-variant-numeric:tabular-nums}
 body.exam:not(.show) #timer{display:inline-flex}body.exam #timer:empty{display:none!important}#timer .ic{width:18px;height:18px}
-body.timed:not(.show):not(.live) #timer{display:inline-flex}body.timed #timer:empty{display:none!important}#timer.go{cursor:pointer;background:var(--ink,#1f2a44);color:#fff;border-color:transparent}
+body.timed:not(.show):not(.live) #timer{display:inline-flex}body.show:not(.pulling) #saveBtn.pullOnly{display:none}body.timed #timer:empty{display:none!important}#timer.go{cursor:pointer;background:var(--ink,#1f2a44);color:#fff;border-color:transparent}
 #timer.low{border-color:#e9b949;background:#fff8e1}#timer.up{border-color:var(--bad);color:var(--bad);background:#fdecea}
 #sumBox .pass{font:800 18px var(--display);text-align:center;border-radius:12px;padding:8px}#sumBox .pass.y{background:var(--mint);color:var(--good)}#sumBox .pass.n{background:#fdecea;color:var(--bad)}
 .card .ch .exs{color:var(--fg);font-weight:700;margin-left:6px}.card .ch .exs.y{color:var(--good)}
@@ -1663,7 +1663,7 @@ function start(){
       SEEN=load(K.seen,{});if(!SHEET)RED=load(K.red,{});
       $("stu").onchange=()=>{STU=$("stu").value;SENT=ALL[STU]||{};render();};
     }else{
-      $("saveBtn").hidden=true;   // View 2026-10-26: #show shows no student work (that is #live)
+      if(SHOWFB){$("saveBtn").textContent="เซฟ PDF งานน้อง";$("saveBtn").classList.add("pullOnly");}else $("saveBtn").hidden=true;   // View 2026-12-09: with งานน้อง on, #show saves her work as a PDF; View 2026-10-26: #show shows no student work (that is #live)
       SHOWINK=load(K.show,{});
       // game classes (View 2026-10-27): #show can lay the student's ink and answers over the page (no key), on/off
       // CFG.pull (build --show-work, View 2026-12-03): an ink-only class can do the same
@@ -1998,7 +1998,8 @@ function pageImage(i,lists){
 // window.print() does nothing in some iPad browsers (in-app ones like LINE's). Sharing only works from the tap itself
 // (not after an await), so the pages are drawn ahead: 3 s after the pen stops, and on the tap if anything changed (then tap again).
 let printSig=null,printBusy=null,PRINTJ=[];
-const printWork=i=>TEACHER?(SENT[P(i)]&&SENT[P(i)].ink)||[]:(W[P(i)]&&W[P(i)].ink)||[];
+const PULLPDF=()=>SHOW&&SHOWFB&&document.body.classList.contains("pulling");   // #show with งานน้อง on: the PDF is her work
+const printWork=i=>TEACHER||PULLPDF()?(SENT[P(i)]&&SENT[P(i)].ink)||[]:(W[P(i)]&&W[P(i)].ink)||[];
 const printNow=()=>JSON.stringify([...Array(N).keys()].map(i=>[printWork(i),RED[redKey(i)]||[]]));
 let printProg=null;                       // shows "PDF 12/48" while she waits for it
 function prepPrint(){
@@ -2032,7 +2033,7 @@ function makePdf(pages){                   // a plain PDF 1.4: each page one JPE
 }
 function sharePdf(){
   if(!PRINTJ.length){flash(TEACHER?"ยังไม่มีงาน":"Nothing written yet");return;}
-  const name=(CFG.title+" - "+(TEACHER?STU:ME.name||"")).replace(/[\\/:*?"<>|]+/g," ").trim()+".pdf";
+  const name=(CFG.title+" - "+(TEACHER?STU:PULLPDF()?(STREE[STU]&&STREE[STU].n)||"":ME.name||"")).replace(/[\\/:*?"<>|]+/g," ").trim()+".pdf";
   const file=new File([makePdf(PRINTJ)],name,{type:"application/pdf"});
   if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:name}).catch(e=>{if(e&&e.name!=="AbortError")dl(file);});return;}
   dl(file);
