@@ -2008,14 +2008,16 @@ function pageImage(i,lists){
 let printSig=null,printBusy=null,PRINTJ=[];
 const PULLPDF=()=>SHOW&&SHOWFB&&document.body.classList.contains("pulling");   // #show with งานน้อง on: the PDF is her work
 const printWork=i=>TEACHER||PULLPDF()?(SENT[P(i)]&&SENT[P(i)].ink)||[]:(W[P(i)]&&W[P(i)].ink)||[];
-const printNow=()=>JSON.stringify([...Array(N).keys()].map(i=>[printWork(i),RED[redKey(i)]||[]]));
+// View 2026-12-09: on #show the teacher's own ink (labels, ticks) goes on top of her work in the PDF
+const printTop=i=>PULLPDF()?SHOWINK[P(i)]||[]:RED[redKey(i)]||[];
+const printNow=()=>JSON.stringify([...Array(N).keys()].map(i=>[printWork(i),printTop(i)]));
 let printProg=null;                       // shows "PDF 12/48" while she waits for it
 function prepPrint(){
   if(printBusy)return printBusy;
   const sig=printNow();if(sig===printSig)return Promise.resolve();
   return printBusy=(async()=>{
     const out=[];
-    for(let i=0;i<N;i++){const ink=printWork(i),red=RED[redKey(i)]||[];   // View 2026-10-27: the whole sheet, every page
+    for(let i=0;i<N;i++){const ink=printWork(i),red=printTop(i);   // View 2026-10-27: the whole sheet, every page
       const url=await pageImage(i,[ink,red]),im=new Image();im.src=url;await im.decode().catch(()=>{});
       const bin=atob(url.split(",")[1]),b=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)b[k]=bin.charCodeAt(k);
       out.push({b,w:im.naturalWidth,h:im.naturalHeight});if(printProg)printProg(i+1);}
