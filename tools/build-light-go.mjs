@@ -42,6 +42,17 @@ for (const [li, L] of content.lessons.entries()) {
     } else if (c.type === 'match') {
       canon = c.pairs.map(([l, r]) => `${l}=${r}`).join('|');
       pub = { lefts: c.pairs.map((p) => p[0]), rights: c.pairs.map((p) => p[1]).sort(byText) };
+    } else if (c.type === 'draw') {   // one-trait cross drawn from a blank page (see renderDraw in the shell)
+      const [p1, p2] = c.par, L = c.L, l = c.l, gn = (g) => [...g].sort((a, b) => (a === L ? -1 : b === L ? 1 : 0)).join('');
+      if (![p1, p2].every((g) => g.length === 2 && [...g].every((x) => x === L || x === l))) throw new Error(`${id}: bad parents`);
+      const kids = [[0, 0], [0, 1], [1, 0], [1, 1]].map(([i, j]) => gn(p1[i] + p2[j]));
+      const n = (g) => kids.filter((k) => k === g).length, pd = n(L + L) + n(L + l), pr = n(l + l);
+      const pct = 25 * (c.ask === c.dom ? pd : pr);
+      canon = `${L}=${c.dom}|${[p1, p2].sort().join('×')}|${[...kids].sort().join(',')}|g:${n(L + L)}:${n(L + l)}:${n(l + l)}|p:${pd}:${pr}|${pct}`;
+      const start = c.start || 1;
+      pub = { L, l, traits: [c.dom, c.rec].sort(byText), ask: c.ask, start,
+        pre: { dom: start > 1 ? `${L}=${c.dom}` : undefined, par: start > 3 ? [p1, p2] : undefined },
+        hD: await hashOf(id, `dom:${L}=${c.dom}`), hP: await hashOf(id, `par:${[p1, p2].sort().join('×')}`) };
     } else throw new Error(`${id}: unknown type ${c.type}`);
     key[id] = { k: canon, why: c.why };
     if (!c.hint || !c.why || !c.tag) throw new Error(`${id}: needs tag, hint and why`);
