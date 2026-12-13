@@ -155,6 +155,9 @@ body.teach .wrap { max-width:none; padding:0; }
 .dsum { border:2px solid var(--line); border-radius:12px; overflow:hidden; margin-bottom:8px; } .drow { display:flex; justify-content:space-between; padding:7px 12px; border-bottom:1px solid var(--line); cursor:pointer; } .drow:last-child { border-bottom:0; } .drow.on { background:#fff8e1; box-shadow:inset 0 0 0 2px #f9a825; } .drow b { color:#E8962E; min-width:30px; text-align:right; }
 .dchk { margin-top:10px; background:var(--blue); box-shadow:0 4px 0 #1f4fa8; }
 .dmsg { margin-top:8px; border-radius:12px; padding:8px 12px; font-size:15px; background:#FDECEC; color:#b3261e; } .dmsg.ok { background:#e6f4ea; color:#1E6B41; }
+.tin { display:flex; align-items:center; gap:8px; } .tin input, .twr { flex:1; width:100%; box-sizing:border-box; font:inherit; font-size:19px; border:2px solid var(--line); border-radius:14px; padding:12px 14px; background:#fff; color:inherit; }
+.tin input:focus, .twr:focus { outline:none; border-color:var(--blue); background:#F5FAFF; } .tin .u { font-size:18px; font-weight:700; } .twr { min-height:118px; resize:vertical; line-height:1.4; }
+.tnote { font-size:13px; color:#6B7785; margin-top:6px; } .wline { border:2px dashed var(--line); border-radius:14px; padding:14px; color:#8a8fb5; background:#fff; font-size:16px; }
 .keybox { border:3px solid var(--red); border-radius:14px; padding:10px 14px; background:#FDECEC; font-size:17px; }
 #tans { margin-top:18px; display:flex; flex-direction:column; gap:10px; }
 .tanswer { display:flex; gap:14px; align-items:center; border:2px solid var(--line); border-radius:14px; padding:10px 14px; background:#fff; flex-wrap:wrap; }
@@ -265,6 +268,40 @@ function unlock(id, canon, x) {
     .then(function (key) { return crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(p[0]) }, key, b64(p[1])); })
     .then(function (b) { return new TextDecoder().decode(b); }).catch(function () { return ""; });
 }
+/* written answers (type = a word or number, write = explain in a sentence; View 14 Dec mock exam).
+   Same normalising as build-light-go.mjs: lower case, letters/digits only, plural s dropped. */
+function normText(s, arts) {
+  var t = String(s || "").toLowerCase().replace(/[‘’]/g, "'").replace(/\bcan't\b/g, "cannot").replace(/\bwon't\b/g, "will not").replace(/n't\b/g, " not").replace(/(\d),(\d{3})/g, "$1$2").replace(/(\d)\.(\d)/g, "$1#$2").replace(/[^a-z0-9#°%\s-]/g, " ").replace(/#/g, ".").replace(/-/g, " ").replace(/\s+/g, " ").trim();
+  var w = t ? t.split(" ") : [];
+  if (arts) while (w.length > 1 && /^(a|an|the)$/.test(w[0])) w.shift();
+  return w.map(function (x) { return x.length > 3 && /[^s]s$/.test(x) ? x.slice(0, -1) : x; }).join(" ");
+}
+function grams(t) { var w = normText(t).split(" "), out = {}; for (var n = 1; n <= 3; n++) for (var i = 0; i + n <= w.length; i++) out[w.slice(i, i + n).join(" ")] = 1; return Object.keys(out); }
+function canonOf(c, id, v) {   // the answer as hashed: write cards turn the key ideas found into their fixed words
+  if (c.type !== "write") return Promise.resolve(v);
+  var gs = grams(v);
+  return Promise.all(gs.map(function (g) { return hashOf(id, "kw:" + g); })).then(function (hs) {
+    return Promise.all(c.kw.map(function (grp) {
+      for (var i = 0; i < hs.length; i++) for (var j = 0; j < grp.length; j++) if (grp[j][0] === hs[i]) return unlock(id, "kw:" + gs[i], grp[j][1]);
+      return "";
+    }));
+  }).then(function (reps) { c._found = reps.filter(Boolean).length; return reps.every(Boolean) ? reps.join("|") : ""; });
+}
+function rightX(c, h) { if (h === c.h) return c.x; var a = (c.alt || []).filter(function (p) { return p[0] === h; })[0]; return a ? a[1] : null; }
+function whyOf(c, id, v) { var cn; return canonOf(c, id, v).then(function (x) { cn = x; return hashOf(id, cn); }).then(function (h) { var x = rightX(c, h); return x ? unlock(id, cn, x) : ""; }); }
+function tagName(c) { return c.boss ? "Boss question" : c.type === "order" ? "Put in order" : c.type === "match" ? "Match" : c.type === "draw" ? "Draw it yourself" : c.type === "type" ? "Write the answer" : c.type === "write" ? "Explain" : "Choose"; }
+function renderType(c, box) {
+  box.innerHTML = '<div class="tin"><input id="tinp" autocomplete="off" autocapitalize="off" spellcheck="false"' + (c.num ? ' inputmode="decimal"' : "") + ' placeholder="' + esc(c.ph || (c.num ? "number" : "type your answer")) + '">' + (c.unit ? '<span class="u">' + esc(c.unit) + '</span>' : "") + '</div>';
+  var i = box.querySelector("input"); i.oninput = function () { ready(!!normText(i.value)); };
+  i.onkeydown = function (e) { if (e.key === "Enter" && !$("act").disabled) { e.preventDefault(); $("act").click(); } };
+  return function () { return normText(i.value, 1); };
+}
+function renderWrite(c, box) {
+  box.innerHTML = '<textarea class="twr" placeholder="' + esc(c.ph || "Write your answer in a full sentence.") + '"></textarea><div class="tnote">Use the science words from the lesson.</div>';
+  var i = box.querySelector("textarea"); i.oninput = function () { ready(normText(i.value).split(" ").length >= 3); };
+  return function () { return i.value.trim().replace(/\s+/g, " "); };
+}
+var RENDER = null;   // filled in below, once every renderer exists
 function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
@@ -705,10 +742,10 @@ function next() {
     $("act").onclick = function () { LS.queue.shift(); LS.done++; next(); };
     return;
   }
-  h = sheetChip(c) + '<div class="tag' + (c.boss ? " boss" : "") + '">' + (it.tries ? "Try again" : c.boss ? "Boss question" : c.type === "order" ? "Put in order" : c.type === "match" ? "Match" : c.type === "draw" ? "Draw it yourself" : "Choose") + '</div><div class="q">' + esc(c.q) + '</div>';
+  h = sheetChip(c) + '<div class="tag' + (c.boss ? " boss" : "") + '">' + (it.tries ? "Try again" : tagName(c)) + '</div><div class="q">' + esc(c.q) + '</div>';
   if (c.pic) h += '<div class="pic">' + PICS[c.pic]() + '</div>';
   $("card").innerHTML = h + '<div id="ans"></div>';
-  var getCanon = CUR_GET = ({ choice: renderChoice, order: renderOrder, match: renderMatch, draw: renderDraw })[c.type](c, $("ans"), it);
+  var getCanon = CUR_GET = RENDER[c.type](c, $("ans"), it);
   foot("", "", "Check", false);
   $("act").onclick = function () { check(it, getCanon()); };
 }
@@ -876,24 +913,28 @@ function drawKey(c, v) {   // a sent/right canon as the teacher reads it
   return esc(p[0].replace("=", " = ") + " (เด่น)") + "<br>พ่อแม่: " + esc(p[1]) + "<br>ลูก: " + esc(p[2]) + "<br>จีโนไทป์ " + esc(c.L + c.L + ":" + c.L + c.l + ":" + c.l + c.l + " = " + p[3].slice(2)) + "<br>ฟีโนไทป์ เด่น:ด้อย = " + esc(p[4].slice(2)) + "<br>" + esc(c.ask) + " = " + esc(p[5]) + "%";
 }
 
+RENDER = { choice: renderChoice, order: renderOrder, match: renderMatch, draw: renderDraw, type: renderType, write: renderWrite };
 var OKIC = '<span class="ic"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#2E8B57" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
 var NOIC = '<span class="ic"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M6 6l12 12M18 6L6 18" stroke="#C62828" stroke-width="3.2" stroke-linecap="round"/></svg></span>';
 var WHYC = {};
 var PRAISE = ["Great job!", "Correct!", "Brilliant!", "You got it!", "Super!"];
 function check(it, canon) {
   $("act").disabled = true;
-  hashOf(it.id, canon).then(function (h) {
-    $("card").querySelectorAll("button").forEach(function (b) { b.disabled = true; });
-    if (LS.live) liveRecord(it.id, canon, h === it.c.h);
-    if (h === it.c.h) {
+  var raw = canon, cn;
+  canonOf(it.c, it.id, raw).then(function (x) { cn = x; return hashOf(it.id, cn); }).then(function (h) {
+    $("card").querySelectorAll("button, input, textarea").forEach(function (b) { b.disabled = true; });
+    var rx = rightX(it.c, h);
+    if (LS.live) liveRecord(it.id, raw, !!rx);
+    if (rx) {
       var gain = it.tries ? 5 : 10; LS.xp += gain; if (!it.tries) LS.first++;
-      return unlock(it.id, canon, it.c.x).then(function (why) {
+      return unlock(it.id, cn, rx).then(function (why) {
         foot("ok", OKIC + '<div><h3>' + PRAISE[Math.floor(Math.random() * PRAISE.length)] + ' <span class="plus">+' + gain + ' XP</span></h3><p>' + esc(why) + '</p></div>', "Continue", true);
         $("act").onclick = function () { LS.queue.shift(); LS.done++; next(); };
       });
     }
     it.tries++; if (it.tries === 1) LS.missed.push(it.c.tag + (it.c.type === "choice" && typeof canon === "string" && canon.length < 60 ? ' (chose "' + canon + '")' : ""));
-    foot("no", NOIC + '<div><h3>Not quite</h3><p>' + esc(it.c.hint) + ' This one comes back later.</p></div>', "Got it", true);
+    var kwn = it.c.type === "write" ? " (Key ideas found: " + (it.c._found || 0) + " of " + it.c.kw.length + ".)" : "";
+    foot("no", NOIC + '<div><h3>Not quite</h3><p>' + esc(it.c.hint + kwn) + ' This one comes back later.</p></div>', "Got it", true);
     $("act").onclick = function () { LS.queue.push(LS.queue.shift()); next(); };
   });
 }
@@ -1078,6 +1119,7 @@ function pickHtml(c, v) {   // a sent answer as the teacher reads it
   if (v == null || v === "") return '<span class="hint">—</span>';
   if (c.type === "choice") { if (typeof c.opts[0] === "object") { var o = c.opts.filter(function (o) { return o.k === v; })[0]; return o ? '<span class="mpic">' + PICS[o.pic]() + '</span>' : esc(v); } return esc(v); }
   if (c.type === "draw") return drawKey(c, v);
+  if (c.type === "type" || c.type === "write") return esc(v) + (c.unit && c.type === "type" ? " " + esc(c.unit) : "");
   if (c.type === "order") return String(v).split("|").map(function (t, i) { return (i + 1) + ". " + esc(t); }).join("<br>");
   return String(v).split("|").map(function (p) { return esc(p.replace("=", " → ")); }).join("<br>");
 }
@@ -1088,13 +1130,14 @@ function staticCard(c, key) {   // a card laid out like the phone; key = the rig
     if (c.pic) h += '<div class="pic' + (TAPS[c.pic] ? " tap" : "") + '" id="pic">' + PICS[c.pic]() + '</div>';
     return h;
   }
-  h = sheetChip(c) + '<div class="tag' + (c.boss ? " boss" : "") + '">' + (c.boss ? "Boss question" : c.type === "order" ? "Put in order" : c.type === "match" ? "Match" : c.type === "draw" ? "Draw it yourself" : "Choose") + '</div><div class="q">' + esc(c.q) + '</div>';
+  h = sheetChip(c) + '<div class="tag' + (c.boss ? " boss" : "") + '">' + tagName(c) + '</div><div class="q">' + esc(c.q) + '</div>';
   if (c.pic) h += '<div class="pic">' + PICS[c.pic]() + '</div>';
   if (c.type === "choice") { var pics = typeof c.opts[0] === "object";
     h += '<div class="opts' + (pics ? " pics" : "") + '">' + c.opts.map(function (o) { var k = pics ? o.k : o;
       return '<div class="opt' + (key != null && k === key ? " key" : "") + '">' + (pics ? PICS[o.pic]() : esc(o)) + '</div>'; }).join("") + '</div>'; }
   else if (key != null) h += '<div class="keybox">' + pickHtml(c, key) + '</div>';
   else if (c.type === "draw") h += '<div class="keybox" style="border-color:var(--line);background:#fff">น้องวาดแผนภาพเองทีละขั้น (กำหนด → โครง → พ่อแม่ → เซลล์ → เส้น → ลูก → สรุป)</div>';
+  else if (c.type === "type" || c.type === "write") h += '<div class="wline">' + (c.type === "write" ? "น้องเขียนอธิบายเป็นประโยค" : "น้องพิมพ์คำตอบ") + (c.unit ? " (หน่วย " + esc(c.unit) + ")" : "") + '</div>';
   else if (c.type === "order") h += '<div class="bank">' + c.tiles.map(function (t) { return '<div class="tile">' + esc(t) + '</div>'; }).join("") + '</div>';
   else h += '<div class="mgrid"><div class="mcol">' + c.lefts.map(function (t) { return '<div class="tile">' + esc(t) + '</div>'; }).join("") + '</div><div class="mcol">' + c.rights.map(function (t) { return '<div class="tile">' + esc(t) + '</div>'; }).join("") + '</div></div>';
   return h;
@@ -1158,10 +1201,10 @@ function liveCard() {   // the card the teacher is on
   if (a && m && m.for === a.at && m.ok) a.ok = true;
   if (a && a.ok) { $("card").innerHTML = waitHtml("You got this one! Wait for the next card."); $("foot").classList.add("hidden"); return; }
   if (a && !(m && m.for === a.at)) return liveSent(k, a.v);   // sent, teacher still checking
-  h = sheetChip(c) + '<div class="tag' + (c.boss ? " boss" : "") + '">' + (a ? "Try again" : c.boss ? "Boss question" : c.type === "order" ? "Put in order" : c.type === "match" ? "Match" : c.type === "draw" ? "Draw it yourself" : "Choose") + '</div><div class="q">' + esc(c.q) + '</div>';
+  h = sheetChip(c) + '<div class="tag' + (c.boss ? " boss" : "") + '">' + (a ? "Try again" : tagName(c)) + '</div><div class="q">' + esc(c.q) + '</div>';
   if (c.pic) h += '<div class="pic">' + PICS[c.pic]() + '</div>';
   $("card").innerHTML = h + '<div id="ans"></div>';
-  var get = CUR_GET = ({ choice: renderChoice, order: renderOrder, match: renderMatch, draw: renderDraw })[c.type](c, $("ans"), k);
+  var get = CUR_GET = RENDER[c.type](c, $("ans"), k);
   foot("", "", "Send to Teacher View", false);
   $("act").onclick = function () {
     var v = get(), prev = LIVE.mine[k.id], rec = { v: v, at: Date.now(), tries: (prev ? prev.tries : 0) + 1 };
@@ -1169,7 +1212,7 @@ function liveCard() {   // the card the teacher is on
   };
 }
 function liveSent(k, v) {
-  $("card").querySelectorAll("button").forEach(function (b) { b.disabled = true; });
+  $("card").querySelectorAll("button, input, textarea").forEach(function (b) { b.disabled = true; });
   if (!$("ans")) $("card").innerHTML = '<div class="q">' + esc(k.c.q) + '</div><div class="keybox">' + pickHtml(k.c, v) + '</div>';
   foot("", '<span class="ic"><svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="9" fill="none" stroke="#2F80C9" stroke-width="2.4"/><path d="M12 7v5l3 2" stroke="#2F80C9" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></span><div><h3 style="color:#2F80C9">Sent!</h3><p>Teacher View is checking your answer…</p></div>', "Waiting…", false);
 }
@@ -1181,7 +1224,7 @@ function liveResult(ok) {
     return;
   }
   if (!a.ok) { a.ok = true; fbWrite("PATCH", "live", "/" + AUTH.uid + "/a/" + k.id, { ok: true }); S.xp += a.tries > 1 ? 5 : 10; save(); }
-  unlock(k.id, a.v, c.x).then(function (why) {
+  whyOf(c, k.id, a.v).then(function (why) {
     foot("ok", OKIC + '<div><h3>' + PRAISE[Math.floor(Math.random() * PRAISE.length)] + '</h3><p>' + esc(why || "Teacher View says you are right!") + '</p></div>', "Wait for the next card", false);
   });
 }
@@ -1256,7 +1299,7 @@ function liveTeacher() {
       var u = w.getAttribute("data-w"), a = ((ROOM[u] || {}).a || {})[k.id]; if (!a || !k.c.x) return;
       var ck = k.id + "|" + JSON.stringify(a.v), pr = PRAISE[(a.at || 0) % PRAISE.length];
       function put(why) { w.innerHTML = OKIC + '<div><h3>' + pr + '</h3><p>' + esc(why || "Teacher View says you are right!") + '</p></div>'; if (INK.size) INK.size(); }
-      if (WHYC[ck] != null) put(WHYC[ck]); else unlock(k.id, a.v, k.c.x).then(function (why) { WHYC[ck] = why; put(why); });
+      if (WHYC[ck] != null) put(WHYC[ck]); else whyOf(k.c, k.id, a.v).then(function (why) { WHYC[ck] = why; put(why); });
     });
     box.querySelectorAll("[data-ok]").forEach(function (b) { b.onclick = function () {
       var u = b.getAttribute("data-u"), a = ((ROOM[u] || {}).a || {})[k.id]; if (!a) return;
