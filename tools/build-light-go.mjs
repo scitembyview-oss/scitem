@@ -23,6 +23,13 @@ async function lock(id, canon, text) {
   return Buffer.from(iv).toString('base64') + '.' + Buffer.from(ct).toString('base64');
 }
 const byText = (a, b) => String(a).localeCompare(String(b));
+// written answers: must match normText() in the shell exactly
+function normText(v, arts) {
+  const t = String(v || '').toLowerCase().replace(/[‘’]/g, "'").replace(/\bcan't\b/g, 'cannot').replace(/\bwon't\b/g, 'will not').replace(/n't\b/g, ' not').replace(/(\d),(\d{3})/g, '$1$2').replace(/(\d)\.(\d)/g, '$1#$2').replace(/[^a-z0-9#°%\s-]/g, ' ').replace(/#/g, '.').replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
+  const w = t ? t.split(' ') : [];
+  if (arts) while (w.length > 1 && /^(a|an|the)$/.test(w[0])) w.shift();
+  return w.map((x) => (x.length > 3 && /[^s]s$/.test(x) ? x.slice(0, -1) : x)).join(' ');
+}
 
 const lessons = [], key = {};
 for (const [li, L] of content.lessons.entries()) {
@@ -53,8 +60,26 @@ for (const [li, L] of content.lessons.entries()) {
       pub = { L, l, traits: [c.dom, c.rec].sort(byText), ask: c.ask, start,
         pre: { dom: start > 1 ? `${L}=${c.dom}` : undefined, par: start > 3 ? [p1, p2] : undefined },
         hD: await hashOf(id, `dom:${L}=${c.dom}`), hP: await hashOf(id, `par:${[p1, p2].sort().join('×')}`) };
+    } else if (c.type === 'type') {   // a word or a number typed in; c.ans = every accepted answer (first = the one shown in the key)
+      const accepted = [...new Set(c.ans.map((x) => normText(x, 1)))];
+      if (!accepted.length || accepted.some((x) => !x)) throw new Error(`${id}: bad ans`);
+      canon = accepted[0];
+      pub = { num: c.num, unit: c.unit, ph: c.ph, alt: await Promise.all(accepted.slice(1).map(async (x) => [await hashOf(id, x), await lock(id, x, c.why)])) };
+      key[id] = { k: c.ans.join(' / '), why: c.why };
+    } else if (c.type === 'write') {   // explain in a sentence: c.kw = key-idea groups, each a list of words/phrases (any one counts)
+      if (!c.model || !c.kw?.length) throw new Error(`${id}: write needs model and kw`);
+      const reps = [], kw = [];
+      for (const grp of c.kw) {
+        const words = [...new Set(grp.map((x) => normText(x)))];
+        if (words.some((x) => !x || x.split(' ').length > 3)) throw new Error(`${id}: key words are 1-3 words`);
+        reps.push(words[0]);
+        kw.push(await Promise.all(words.map(async (x) => [await hashOf(id, `kw:${x}`), await lock(id, `kw:${x}`, words[0])])));
+      }
+      canon = reps.join('|');
+      pub = { ph: c.ph, kw };
+      key[id] = { k: `${c.model}  [ต้องมี: ${c.kw.map((g) => g.join(' / ')).join(' + ')}]`, why: c.why };
     } else throw new Error(`${id}: unknown type ${c.type}`);
-    key[id] = { k: canon, why: c.why };
+    if (!key[id]) key[id] = { k: canon, why: c.why };
     if (!c.hint || !c.why || !c.tag) throw new Error(`${id}: needs tag, hint and why`);
     cards.push({ type: c.type, tag: c.tag, q: c.q, pic: c.pic, boss: c.boss, sheet: c.sheet, hint: c.hint, ...pub, h: await hashOf(id, canon), x: await lock(id, canon, c.why) });
   }
