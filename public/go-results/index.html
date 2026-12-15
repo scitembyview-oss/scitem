@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ผลที่น้องทำเอง · หน้า go</title>
+<style>
+  :root { --ink: #1F2A44; --mute: #6B7280; --line: #E5E7EB; --ok: #2E8B57; --no: #C62828; --hl: #FFF3B0; --bg: #FAFAF7; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Sukhumvit Set", "Noto Sans Thai", sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 980px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 22px; margin: 4px 0 2px; }
+  h2 { font-size: 18px; margin: 22px 0 8px; border-bottom: 2px solid var(--line); padding-bottom: 4px; }
+  .hint { color: var(--mute); font-size: 14px; margin: 0 0 8px; }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
+  button, input, select { font: inherit; }
+  button { border: 1px solid #CBD5E1; background: #fff; border-radius: 10px; padding: 7px 14px; cursor: pointer; }
+  button.main { background: var(--ink); color: #fff; border-color: var(--ink); }
+  input[type=password] { padding: 8px 10px; border: 1px solid #CBD5E1; border-radius: 10px; min-width: 220px; }
+  .stu { background: #fff; border: 1px solid var(--line); border-radius: 14px; margin: 8px 0; overflow: hidden; }
+  .stu > summary { list-style: none; cursor: pointer; padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; }
+  .stu > summary::-webkit-details-marker { display: none; }
+  .stu > summary b { font-size: 17px; }
+  .chip { font-size: 13px; color: var(--mute); }
+  .chip.live { color: var(--ok); font-weight: 600; }
+  .les { padding: 4px 14px 12px; border-top: 1px solid var(--line); }
+  .les h3 { font-size: 15px; margin: 10px 0 4px; }
+  .les h3 span { font-weight: 400; color: var(--mute); font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--mute); font-weight: 500; font-size: 12px; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  td.ok { color: var(--ok); font-weight: 700; }
+  td.no { color: var(--no); font-weight: 700; }
+  tr.re td { color: var(--mute); }
+  tr.slow td.s { background: var(--hl); }
+  .ans { word-break: break-word; max-width: 320px; }
+  .empty { color: var(--mute); font-size: 14px; padding: 4px 0; }
+  .err { color: var(--no); }
+</style>
+</head>
+<body>
+<main>
+  <h1>ผลที่น้องทำเอง (หน้า go บนมือถือ)</h1>
+  <p class="hint">ทุกข้อที่น้องกด Check จะขึ้นที่นี่ทันที แม้จะยังทำไม่จบด่าน: ตอบอะไร ถูกหรือผิด และใช้ไปกี่วินาที (แถบเหลือง = ใช้นานกว่าปกติของน้องในด่านนั้นมาก) ผลที่ทำก่อนวันที่ 15 ธ.ค. จะไม่มีที่นี่ ให้ดูที่ scitem.net/teacher แทน</p>
+  <div class="bar" id="login" hidden>
+    <input type="password" id="pw" placeholder="รหัส Firebase ของ teacher@scitem.net" autocomplete="current-password">
+    <button class="main" id="go">เข้าดู</button>
+    <span class="hint">รหัสเดียวกับจอ #teach / #live ใส่ครั้งเดียวต่อเครื่อง</span>
+  </div>
+  <div class="bar" id="tools" hidden>
+    <select id="pick"><option value="">ทุกหน้า</option></select>
+    <button id="ref">โหลดใหม่</button>
+    <span class="hint" id="stamp"></span>
+  </div>
+  <p id="msg" class="hint"></p>
+  <div id="out"></div>
+</main>
+<script>
+/* Reads live/<cls>pr/<uid> that every go page writes, one small PATCH per answer (tools/light-go-shell.html prLog).
+   Add a line here when a new go page goes live: cls = DATA.id without the dash. */
+var PAGES = [
+  ["goscimid1", "Science Midterm Mock", "/sci-mid-go/"],
+  ["gosciarena1", "Science Exam Arena", "/sci-arena-go/"],
+  ["gomrev1", "Math Revision (Ratio · Average · Angles)", "/math-rev-go/"],
+  ["goratio2", "Ratio Challenge", "/ratio2-go/"],
+  ["gomag2", "Magnet Explorer", "/magnets-go/"],
+  ["gomat1", "Material Master", "/materials-go/"],
+  ["gogene1", "พันธุกรรม", "/gene-go/"],
+  ["golife1", "ชีวิตสัมพันธ์", "/life-go/"],
+  ["gocells1", "Cell Explorer", "/cells-go/"],
+  ["golight4", "Light Mission 4", "/light-m4-go/"],
+  ["golight3", "Light Mission 3", "/light-m3-go/"],
+  ["goratio1", "Ratio Workshop", "/ratio-go/"]
+];
+var FB = { key: "AIzaSyClZhItG5C3aaz413ToeXPDKzh6Aw5y9CU", db: "https://scitem-live-default-rtdb.asia-southeast1.firebasedatabase.app" }; // = FIREBASE in src/data/catalog.ts
+var EMAIL = "teacher@scitem.net", AKEY = "goresults-auth", AUTH = null, DATA = {}, OPEN = {};
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+function post(url, body, form) {
+  return fetch(url, { method: "POST", headers: { "Content-Type": form ? "application/x-www-form-urlencoded" : "application/json" }, body: form ? body : JSON.stringify(body) })
+    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error((j.error && j.error.message) || "HTTP " + r.status); return j; }); });
+}
+function authSet(a) {
+  AUTH = { id: a.idToken || a.id_token, rt: a.refreshToken || a.refresh_token, exp: Date.now() + 1000 * (+(a.expiresIn || a.expires_in) || 3600) };
+  try { localStorage.setItem(AKEY, AUTH.rt); } catch (e) {}
+  return AUTH.id;
+}
+function token() {
+  if (AUTH && AUTH.exp > Date.now() + 120000) return Promise.resolve(AUTH.id);
+  var rt = AUTH ? AUTH.rt : null; if (!rt) try { rt = localStorage.getItem(AKEY); } catch (e) {}
+  if (!rt) return Promise.reject(new Error("login"));
+  return post("https://securetoken.googleapis.com/v1/token?key=" + FB.key, "grant_type=refresh_token&refresh_token=" + encodeURIComponent(rt), true).then(authSet);
+}
+function login() {
+  var pw = $("pw").value.trim(); if (!pw) return;
+  $("msg").textContent = "กำลังเข้า…";
+  post("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + FB.key, { email: EMAIL, password: pw, returnSecureToken: true })
+    .then(authSet).then(function () { $("login").hidden = true; load(); })
+    .catch(function (e) { $("msg").innerHTML = '<span class="err">เข้าไม่ได้ (' + esc(e.message) + ') ลองใหม่</span>'; });
+}
+function when(t) { var d = new Date(t); return d.toLocaleDateString("th-TH", { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" }); }
+function dur(s) { s = Math.round(s); return s < 60 ? s + " วิ" : Math.floor(s / 60) + " นาที " + (s % 60 ? (s % 60) + " วิ" : ""); }
+function load() {
+  $("msg").textContent = "กำลังโหลด…";
+  token().then(function (t) {
+    return Promise.all(PAGES.map(function (p) {
+      return fetch(FB.db + "/live/" + p[0] + "pr.json?auth=" + encodeURIComponent(t)).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }).then(function (j) { DATA[p[0]] = j || {}; });
+    }));
+  }).then(function () { $("msg").textContent = ""; $("tools").hidden = false; $("stamp").textContent = "โหลดเมื่อ " + when(Date.now()); draw(); })
+    .catch(function (e) {
+      if (e.message === "login" || /TOKEN|401|403/.test(e.message)) { try { localStorage.removeItem(AKEY); } catch (x) {} AUTH = null; $("login").hidden = false; $("msg").textContent = ""; return; }
+      $("msg").innerHTML = '<span class="err">โหลดไม่ได้ (' + esc(e.message) + ')</span>';
+    });
+}
+function lessonHtml(li, st, rows) {
+  var title = (st.lt && st.lt[li]) || ("ด่าน " + (+li + 1)), nq = st.nq && st.nq[li], d = st.d && st.d[li];
+  var firsts = {}, secs = 0;
+  rows.forEach(function (r) { secs += r.s; if (!(r.k in firsts)) firsts[r.k] = r; });
+  var fk = Object.keys(firsts), right = fk.filter(function (k) { return firsts[k].ok; }).length;
+  var list = rows.map(function (r) { return r.s; }).sort(function (a, b) { return a - b; }), med = list.length ? list[Math.floor(list.length / 2)] : 0;
+  var head = '<h3>ด่าน ' + (+li + 1) + ' · ' + esc(title) + ' <span>· ทำแล้ว ' + fk.length + (nq ? "/" + nq : "") + ' ข้อ · ถูกครั้งแรก ' + right + "/" + fk.length +
+    ' · รวม ' + dur(secs) + ' · เฉลี่ย ' + (rows.length ? Math.round(secs / rows.length) : 0) + ' วิ/ครั้ง · ' + (d ? "จบด่านแล้ว" + (d.times > 1 ? " " + d.times + " รอบ" : "") : "ยังไม่จบ") + '</span></h3>';
+  var body = rows.map(function (r) {
+    var slow = med && r.s >= Math.max(3 * med, med + 60);
+    return '<tr class="' + (r.t > 1 ? "re" : "") + (slow ? " slow" : "") + '"><td class="n">' + (r.k + 1) + '</td><td>' + esc(r.q) + (r.t > 1 ? " (ครั้งที่ " + r.t + ")" : "") + '</td><td class="ans">' + esc(r.v) +
+      '</td><td class="' + (r.ok ? "ok" : "no") + '">' + (r.ok ? "ถูก" : "ผิด") + '</td><td class="n s">' + r.s + '</td><td class="n">' + when(r.at).split(" ").pop() + '</td></tr>';
+  }).join("");
+  return head + '<table><thead><tr><th class="n">การ์ด</th><th>ข้อ</th><th>น้องตอบ</th><th>ผล</th><th class="n">วินาที</th><th class="n">เวลา</th></tr></thead><tbody>' + body + '</tbody></table>';
+}
+function draw() {
+  var pick = $("pick").value, h = "";
+  PAGES.forEach(function (p) {
+    if (pick && pick !== p[0]) return;
+    var all = DATA[p[0]] || {}, us = Object.keys(all).filter(function (u) { return all[u] && all[u].a; });
+    if (!us.length) { if (pick) h += '<h2>' + esc(p[1]) + '</h2><p class="empty">ยังไม่มีใครทำ</p>'; return; }
+    us.sort(function (a, b) { return (all[b].at || 0) - (all[a].at || 0); });
+    h += '<h2>' + esc(p[1]) + '</h2>';
+    us.forEach(function (u) {
+      var st = all[u], rows = Object.keys(st.a).map(function (k) { return st.a[k]; }).sort(function (a, b) { return a.at - b.at; });
+      var byL = {}; rows.forEach(function (r) { (byL[r.L] = byL[r.L] || []).push(r); });
+      var secs = rows.reduce(function (s, r) { return s + r.s; }, 0), firstTry = rows.filter(function (r) { return r.t === 1; }), right = firstTry.filter(function (r) { return r.ok; }).length;
+      var live = Date.now() - (st.at || 0) < 3 * 60000, id = p[0] + "/" + u;
+      h += '<details class="stu" data-id="' + esc(id) + '"' + (OPEN[id] ? " open" : "") + '><summary><b>' + esc(st.n || "No name") + '</b>' +
+        '<span class="chip' + (live ? " live" : "") + '">' + (live ? "กำลังทำอยู่ · " : "ล่าสุด ") + when(st.at) + '</span>' +
+        '<span class="chip">' + firstTry.length + ' ข้อ · ถูกครั้งแรก ' + right + ' (' + (firstTry.length ? Math.round(100 * right / firstTry.length) : 0) + '%) · รวม ' + dur(secs) + '</span></summary><div class="les">' +
+        Object.keys(byL).sort(function (a, b) { return a - b; }).map(function (li) { return lessonHtml(li, st, byL[li]); }).join("") + '</div></details>';
+    });
+  });
+  $("out").innerHTML = h || '<p class="empty">ยังไม่มีผล น้องต้องเปิดหน้า go แล้วตอบอย่างน้อย 1 ข้อ</p>';
+  $("out").querySelectorAll("details.stu").forEach(function (d) { d.ontoggle = function () { OPEN[d.getAttribute("data-id")] = d.open; }; });
+}
+$("pick").innerHTML += PAGES.map(function (p) { return '<option value="' + p[0] + '">' + esc(p[1]) + '</option>'; }).join("");
+$("pick").onchange = draw;
+$("ref").onclick = load;
+$("go").onclick = login;
+$("pw").onkeydown = function (e) { if (e.key === "Enter") login(); };
+setInterval(function () { if (!$("tools").hidden && document.visibilityState === "visible") load(); }, 30000);
+load();
+</script>
+</body>
+</html>

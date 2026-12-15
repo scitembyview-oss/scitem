@@ -746,6 +746,7 @@ function next() {
   if (c.pic) h += '<div class="pic">' + PICS[c.pic]() + '</div>';
   $("card").innerHTML = h + '<div id="ans"></div>';
   var getCanon = CUR_GET = RENDER[c.type](c, $("ans"), it);
+  it.t0 = Date.now();
   foot("", "", "Check", false);
   $("act").onclick = function () { check(it, getCanon()); };
 }
@@ -925,6 +926,7 @@ function check(it, canon) {
     $("card").querySelectorAll("button, input, textarea").forEach(function (b) { b.disabled = true; });
     var rx = rightX(it.c, h);
     if (LS.live) liveRecord(it.id, raw, !!rx);
+    prLog(it, raw, !!rx);
     if (rx) {
       var gain = it.tries ? 5 : 10; LS.xp += gain; if (!it.tries) LS.first++;
       return unlock(it.id, cn, rx).then(function (why) {
@@ -943,7 +945,7 @@ function finish() {
   var L = DATA.lessons[LS.i], mins = Math.max(1, Math.round((Date.now() - LS.t0) / 60000)), prev = S.done[LS.i];
   S.xp += LS.xp;
   S.done[LS.i] = { first: LS.first, total: LS.nq, mins: mins, missed: LS.missed, at: Date.now(), times: (prev ? prev.times : 0) + 1 };
-  save(); send();
+  save(); send(); prDone(LS.i);
   var all = DATA.lessons.every(function (_, i) { return S.done[i]; });
   var h = '<div class="glowbig pop">' + GLOW + '</div><h1>Lesson complete!</h1><p>' + esc(L.title) + '</p>' +
     '<div class="stats"><div class="stat"><b style="color:#E8962E">+' + LS.xp + '</b><span>XP</span></div><div class="stat"><b style="color:#2E8B57">' + LS.first + '/' + LS.nq + '</b><span>right first try</span></div><div class="stat"><b style="color:#2F80C9">' + mins + '</b><span>min</span></div></div>';
@@ -1023,6 +1025,26 @@ function sheetsTeacher() {   // #sheets: the teacher's photo wall (signs in once
   $("phref").onclick = load; load();
 }
 
+/* ---------- every answer to Firebase (View 15 Dec: see self practice even when she stops mid-lesson, with seconds per question)
+   live/<CLS>pr/<uid> = {n, at, title, lt: {li: lesson title}, nq: {li: questions}, cur: li,
+                          a: {key: {L: li, k: card no., q: tag, v: her answer, ok: 1|0, t: try no., s: seconds, at}},
+                          d: {li: {first, total, mins, times, at}}}   one small PATCH per answer; read by scitem.net/go-results/ */
+function prPatch(o) {
+  if (MODE !== "" && MODE !== "live") return;
+  o.n = S.name || "No name"; o.at = Date.now(); o.title = DATA.title;
+  token().then(function (t) { return fetch(FB.db + "/live/" + CLS + "pr/" + AUTH.uid + ".json?auth=" + encodeURIComponent(t), { method: "PATCH", body: JSON.stringify(o) }); }).catch(function () {});
+}
+function prLog(it, raw, ok) {
+  var li = LS.i, L = DATA.lessons[li], o = {}, now = Date.now(), v = typeof raw === "string" ? raw : JSON.stringify(raw);
+  o["a/" + now.toString(36) + Math.random().toString(36).slice(2, 5)] = { L: li, k: +String(it.id).split("-")[1], q: String(it.c.tag || "").slice(0, 80), v: String(v || "").slice(0, 160), ok: ok ? 1 : 0, t: it.tries + 1, s: Math.max(1, Math.round((now - (it.t0 || now)) / 1000)), at: now };
+  o["lt/" + li] = L.title; o["nq/" + li] = LS.nq; o.cur = li;
+  prPatch(o);
+}
+function prDone(li) {
+  var d = S.done[li], o = {}; o["d/" + li] = { first: d.first, total: d.total, mins: d.mins, times: d.times, at: d.at }; o["lt/" + li] = DATA.lessons[li].title;
+  prPatch(o);
+}
+
 /* ---------- results to Teacher View (one line per lesson) ---------- */
 function resultLines() {
   var n = DATA.lessons.filter(function (_, i) { return S.done[i]; }).length, out = ["Lessons " + n + "/" + DATA.lessons.length + " · " + S.xp + " XP"];
@@ -1032,7 +1054,7 @@ function resultLines() {
 }
 function send() {
   var lines = resultLines();
-  fetch(SHEET_URL, { method: "POST", body: JSON.stringify({ action: "submit", id: S.sid.slice(-20), quiz: DATA.id, name: S.name || "No name", answers: lines, secs: [] }) })
+  fetch(SHEET_URL, { method: "POST", body: JSON.stringify({ action: "submit", id: S.sid.slice(-12) + Date.now().toString(36).slice(-8), quiz: DATA.id, name: S.name || "No name", answers: lines, secs: [] }) })
     .then(function (r) { return r.json(); })
     .then(function (j) { if (!j.ok) throw 0; S.sendErr = false; S.sentAt = Date.now(); save(); var sl = $("sendline"); if (sl) { sl.className = "sendline"; sl.textContent = "Results sent to Teacher View."; } })
     .catch(function () { S.sendErr = true; save(); });
