@@ -40,7 +40,7 @@ h2 { font-size:22px; margin:6px 0 10px; color:#3C3A8F; }
 .node .dot { width:84px; height:84px; border-radius:50%; border:0; font-family:'Fredoka'; font-weight:700; font-size:30px; color:#fff; box-shadow:0 6px 0 rgba(0,0,0,.22); display:flex; align-items:center; justify-content:center; position:relative; }
 .node .dot:active { transform:translateY(4px); box-shadow:0 2px 0 rgba(0,0,0,.22); }
 .node.locked .dot { background:#D5DADF !important; color:#8A929B; }
-.node .lab { font-family:'Fredoka'; font-weight:600; margin-top:8px; font-size:17px; }
+.node .lab { font-family:'Fredoka'; font-weight:600; margin-top:8px; font-size:17px; max-width:calc(100vw - 170px); text-align:center; line-height:1.25; }
 .node .sub { font-size:14px; color:var(--mute); }
 .node.l0 { transform:translateX(0); } .node.l1 { transform:translateX(70px); } .node.l2 { transform:translateX(0); } .node.l3 { transform:translateX(-70px); }
 .node .crown { position:absolute; top:-10px; right:-8px; width:34px; height:34px; }
@@ -289,7 +289,7 @@ function canonOf(c, id, v) {   // the answer as hashed: write cards turn the key
 }
 function rightX(c, h) { if (h === c.h) return c.x; var a = (c.alt || []).filter(function (p) { return p[0] === h; })[0]; return a ? a[1] : null; }
 function whyOf(c, id, v) { var cn; return canonOf(c, id, v).then(function (x) { cn = x; return hashOf(id, cn); }).then(function (h) { var x = rightX(c, h); return x ? unlock(id, cn, x) : ""; }); }
-function tagName(c) { return c.boss ? "Boss question" : c.type === "order" ? "Put in order" : c.type === "match" ? "Match" : c.type === "draw" ? "Draw it yourself" : c.type === "type" ? "Write the answer" : c.type === "write" ? (DATA.wtag || "Explain") : "Choose"; }
+function tagName(c) { return c.boss && /^Gate /.test(c.tag || "") ? c.tag : c.boss ? "Boss question" : c.type === "order" ? (c.n ? "Put in order · some tiles are traps!" : "Put in order") : c.type === "match" ? "Match" : c.type === "draw" ? "Draw it yourself" : c.type === "type" ? "Write the answer" : c.type === "write" ? (DATA.wtag || "Explain") : "Choose"; }
 function renderType(c, box) {
   box.innerHTML = '<div class="tin"><input id="tinp" autocomplete="off" autocapitalize="off" spellcheck="false"' + (c.num ? ' inputmode="decimal"' : "") + ' placeholder="' + esc(c.ph || (c.num ? "number" : "type your answer")) + '">' + (c.unit ? '<span class="u">' + esc(c.unit) + '</span>' : "") + '</div>';
   var i = box.querySelector("input"); i.oninput = function () { ready(!!normText(i.value)); };
