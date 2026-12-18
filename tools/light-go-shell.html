@@ -769,9 +769,9 @@ function renderOrder(c, box) {
   function draw() {
     box.innerHTML = '<div class="slots' + (long ? " col" : "") + '">' + picked.map(function (k, n) { return '<button class="tile" data-p="' + n + '">' + (long ? '<span class="n">' + (n + 1) + '</span>' : "") + esc(bank[k]) + '</button>'; }).join("") + '</div>' +
       '<div class="bank' + (long ? " col" : "") + '">' + bank.map(function (t, k) { return '<button class="tile' + (picked.indexOf(k) >= 0 ? " used" : "") + '" data-k="' + k + '">' + esc(t) + '</button>'; }).join("") + '</div>';
-    box.querySelectorAll("[data-k]").forEach(function (b) { b.onclick = function () { var k = +b.getAttribute("data-k"); if (picked.indexOf(k) < 0) { picked.push(k); draw(); } }; });
+    box.querySelectorAll("[data-k]").forEach(function (b) { b.onclick = function () { var k = +b.getAttribute("data-k"); if (picked.indexOf(k) < 0 && picked.length < (c.n || bank.length)) { picked.push(k); draw(); } }; });
     box.querySelectorAll("[data-p]").forEach(function (b) { b.onclick = function () { picked.splice(+b.getAttribute("data-p"), 1); draw(); }; });
-    ready(picked.length === bank.length);
+    ready(picked.length === (c.n || bank.length));
   }
   draw();
   return function () { return picked.map(function (k) { return bank[k]; }).join("|"); };

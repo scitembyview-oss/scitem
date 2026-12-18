@@ -44,8 +44,8 @@ for (const [li, L] of content.lessons.entries()) {
       canon = c.ans;
       pub = { opts: [...c.opts].sort((a, b) => byText(a.k ?? a, b.k ?? b)) };
     } else if (c.type === 'order') {
-      canon = c.tiles.join('|');
-      pub = { tiles: [...c.tiles].sort(byText) };
+      canon = c.tiles.join('|');   // c.decoys = extra trap tiles that must be left in the bank
+      pub = { tiles: [...c.tiles, ...(c.decoys || [])].sort(byText), n: c.decoys?.length ? c.tiles.length : undefined };
     } else if (c.type === 'match') {
       canon = c.pairs.map(([l, r]) => `${l}=${r}`).join('|');
       pub = { lefts: c.pairs.map((p) => p[0]), rights: c.pairs.map((p) => p[1]).sort(byText) };
