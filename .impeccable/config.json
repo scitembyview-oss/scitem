@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "tools/congrats-shell.html"
+        ],
+        "createdAt": "2026-12-18T18:19:03.369Z",
+        "reason": "Claude: render() sets every img src before screenshot, same as image-shell.html"
+      }
+    ]
+  }
+}
