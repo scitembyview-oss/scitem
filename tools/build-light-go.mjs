@@ -95,7 +95,7 @@ async function lockKey(obj, pw) {
 }
 // optional: unit (end text), mascot ("bot") or mascotSvg, pics {name: svg} for card.pic, photo (send a photo of the sheet page
 // after each lesson; lesson.photo names the page), card.sheet (the "from your sheet" chip)
-const data = { id: content.id, title: content.title, sub: content.sub, badge: content.badge, unit: content.unit, mascot: content.mascot, mascotSvg: content.mascotSvg, pics: content.pics, photo: content.photo, lessons, key: await lockKey(key, keyPw) };
+const data = { id: content.id, title: content.title, sub: content.sub, badge: content.badge, unit: content.unit, mascot: content.mascot, mascotSvg: content.mascotSvg, pics: content.pics, photo: content.photo, wtag: content.wtag, wnote: content.wnote, lessons, key: await lockKey(key, keyPw) };
 const shell = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'light-go-shell.html'), 'utf8');
 const html = shell.replace('/*DATA*/null', JSON.stringify(data)).replace('<!--TITLE-->', content.title);
 mkdirSync(dirname(resolve(out)), { recursive: true });

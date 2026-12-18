@@ -289,7 +289,7 @@ function canonOf(c, id, v) {   // the answer as hashed: write cards turn the key
 }
 function rightX(c, h) { if (h === c.h) return c.x; var a = (c.alt || []).filter(function (p) { return p[0] === h; })[0]; return a ? a[1] : null; }
 function whyOf(c, id, v) { var cn; return canonOf(c, id, v).then(function (x) { cn = x; return hashOf(id, cn); }).then(function (h) { var x = rightX(c, h); return x ? unlock(id, cn, x) : ""; }); }
-function tagName(c) { return c.boss ? "Boss question" : c.type === "order" ? "Put in order" : c.type === "match" ? "Match" : c.type === "draw" ? "Draw it yourself" : c.type === "type" ? "Write the answer" : c.type === "write" ? "Explain" : "Choose"; }
+function tagName(c) { return c.boss ? "Boss question" : c.type === "order" ? "Put in order" : c.type === "match" ? "Match" : c.type === "draw" ? "Draw it yourself" : c.type === "type" ? "Write the answer" : c.type === "write" ? (DATA.wtag || "Explain") : "Choose"; }
 function renderType(c, box) {
   box.innerHTML = '<div class="tin"><input id="tinp" autocomplete="off" autocapitalize="off" spellcheck="false"' + (c.num ? ' inputmode="decimal"' : "") + ' placeholder="' + esc(c.ph || (c.num ? "number" : "type your answer")) + '">' + (c.unit ? '<span class="u">' + esc(c.unit) + '</span>' : "") + '</div>';
   var i = box.querySelector("input"); i.oninput = function () { ready(!!normText(i.value)); };
@@ -297,7 +297,7 @@ function renderType(c, box) {
   return function () { return normText(i.value, 1); };
 }
 function renderWrite(c, box) {
-  box.innerHTML = '<textarea class="twr" placeholder="' + esc(c.ph || "Write your answer in a full sentence.") + '"></textarea><div class="tnote">Use the science words from the lesson.</div>';
+  box.innerHTML = '<textarea class="twr" placeholder="' + esc(c.ph || "Write your answer in a full sentence.") + '"></textarea><div class="tnote">' + esc(DATA.wnote || "Use the science words from the lesson.") + '</div>';
   var i = box.querySelector("textarea"); i.oninput = function () { ready(normText(i.value).split(" ").length >= 3); };
   return function () { return i.value.trim().replace(/\s+/g, " "); };
 }
