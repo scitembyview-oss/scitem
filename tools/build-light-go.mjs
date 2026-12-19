@@ -81,9 +81,9 @@ for (const [li, L] of content.lessons.entries()) {
     } else throw new Error(`${id}: unknown type ${c.type}`);
     if (!key[id]) key[id] = { k: canon, why: c.why };
     if (!c.hint || !c.why || !c.tag) throw new Error(`${id}: needs tag, hint and why`);
-    cards.push({ type: c.type, tag: c.tag, q: c.q, pic: c.pic, boss: c.boss, sheet: c.sheet, hint: c.hint, ...pub, h: await hashOf(id, canon), x: await lock(id, canon, c.why) });
+    cards.push({ type: c.type, tag: c.tag, q: c.q, pic: c.pic, boss: c.boss, spare: c.spare ? 1 : undefined, sheet: c.sheet, hint: c.hint, ...pub, h: await hashOf(id, canon), x: await lock(id, canon, c.why) });
   }
-  lessons.push({ title: L.title, color: L.color, photo: L.photo, cards });
+  lessons.push({ title: L.title, color: L.color, photo: L.photo, open: L.open, cards });
 }
 // answer key for #watch: AES-GCM, key from the password with PBKDF2 (same numbers as openKey() in the shell)
 async function lockKey(obj, pw) {

@@ -289,7 +289,7 @@ function canonOf(c, id, v) {   // the answer as hashed: write cards turn the key
 }
 function rightX(c, h) { if (h === c.h) return c.x; var a = (c.alt || []).filter(function (p) { return p[0] === h; })[0]; return a ? a[1] : null; }
 function whyOf(c, id, v) { var cn; return canonOf(c, id, v).then(function (x) { cn = x; return hashOf(id, cn); }).then(function (h) { var x = rightX(c, h); return x ? unlock(id, cn, x) : ""; }); }
-function tagName(c) { return c.boss && /^Gate /.test(c.tag || "") ? c.tag : c.boss ? "Boss question" : c.type === "order" ? (c.n ? "Put in order · some tiles are traps!" : "Put in order") : c.type === "match" ? "Match" : c.type === "draw" ? "Draw it yourself" : c.type === "type" ? "Write the answer" : c.type === "write" ? (DATA.wtag || "Explain") : "Choose"; }
+function tagName(c) { return c.spare ? "New question · same method" : c.boss && /^Gate /.test(c.tag || "") ? c.tag : c.boss ? "Boss question" : c.type === "order" ? (c.n ? "Put in order · some tiles are traps!" : "Put in order") : c.type === "match" ? "Match" : c.type === "draw" ? "Draw it yourself" : c.type === "type" ? "Write the answer" : c.type === "write" ? (DATA.wtag || "Explain") : "Choose"; }
 function renderType(c, box) {
   box.innerHTML = '<div class="tin"><input id="tinp" autocomplete="off" autocapitalize="off" spellcheck="false"' + (c.num ? ' inputmode="decimal"' : "") + ' placeholder="' + esc(c.ph || (c.num ? "number" : "type your answer")) + '">' + (c.unit ? '<span class="u">' + esc(c.unit) + '</span>' : "") + '</div>';
   var i = box.querySelector("input"); i.oninput = function () { ready(!!normText(i.value)); };
@@ -690,7 +690,7 @@ function nameScreen() {
   show("scrName");
 }
 
-function unlocked(i) { return OPEN_ALL || i === 0 || !!S.done[i - 1]; }
+function unlocked(i) { return OPEN_ALL || i === 0 || !!DATA.lessons[i].open || !!S.done[i - 1]; }   // lesson.open: never locked (19 Dec, Ratio Retry)
 function pathScreen() {
   $("who").textContent = S.name; $("xp").textContent = S.xp + " XP";
   var h = "", nextShown = false;
@@ -715,8 +715,12 @@ function pathScreen() {
 var LS;
 function startLesson(i) {
   var L = DATA.lessons[i];
-  LS = { i: i, queue: L.cards.map(function (c, k) { return { c: c, id: i + "-" + k, tries: 0 }; }), total: L.cards.length, done: 0, first: 0, missed: [], xp: 0, t0: Date.now() };
-  LS.nq = L.cards.filter(function (c) { return c.type !== "teach"; }).length;
+  // card.spare (19 Dec): spare questions for the card before them. Right first try -> the spares are skipped;
+  // wrong -> the hint, then the next spare (new numbers, same method); the last one comes back until it is right
+  var q = [];
+  L.cards.forEach(function (c, k) { var it = { c: c, id: i + "-" + k, tries: 0 }; if (c.spare && q.length) (q[q.length - 1].sp = q[q.length - 1].sp || []).push(it); else q.push(it); });
+  LS = { i: i, queue: q, total: q.length, done: 0, first: 0, missed: [], xp: 0, t0: Date.now() };
+  LS.nq = q.filter(function (it) { return it.c.type !== "teach"; }).length;
   show("scrLesson"); $("quit").onclick = function () { if (confirm("Leave this lesson? You will start it again next time.")) pathScreen(); };
   next();
 }
@@ -928,14 +932,19 @@ function check(it, canon) {
     if (LS.live) liveRecord(it.id, raw, !!rx);
     prLog(it, raw, !!rx);
     if (rx) {
-      var gain = it.tries ? 5 : 10; LS.xp += gain; if (!it.tries) LS.first++;
+      var gain = it.tries || it.alt ? 5 : 10; LS.xp += gain; if (!it.tries && !it.alt) LS.first++;
       return unlock(it.id, cn, rx).then(function (why) {
         foot("ok", OKIC + '<div><h3>' + PRAISE[Math.floor(Math.random() * PRAISE.length)] + ' <span class="plus">+' + gain + ' XP</span></h3><p>' + esc(why) + '</p></div>', "Continue", true);
         $("act").onclick = function () { LS.queue.shift(); LS.done++; next(); };
       });
     }
-    it.tries++; if (it.tries === 1) LS.missed.push(it.c.tag + (it.c.type === "choice" && typeof canon === "string" && canon.length < 60 ? ' (chose "' + canon + '")' : ""));
+    it.tries++; if (it.tries === 1 && !it.alt) LS.missed.push(it.c.tag + (it.c.type === "choice" && typeof canon === "string" && canon.length < 60 ? ' (chose "' + canon + '")' : ""));
     var kwn = it.c.type === "write" ? " (Key ideas found: " + (it.c._found || 0) + " of " + it.c.kw.length + ".)" : "";
+    if (it.sp && it.sp.length) {   // a spare: new numbers, same method
+      foot("no", NOIC + '<div><h3>Not quite</h3><p>' + esc(it.c.hint + kwn) + ' Now try a new question that works the same way.</p></div>', "New question", true);
+      $("act").onclick = function () { var nx = it.sp[0]; nx.sp = it.sp.slice(1); nx.alt = 1; LS.queue[0] = nx; next(); };
+      return;
+    }
     foot("no", NOIC + '<div><h3>Not quite</h3><p>' + esc(it.c.hint + kwn) + ' This one comes back later.</p></div>', "Got it", true);
     $("act").onclick = function () { LS.queue.push(LS.queue.shift()); next(); };
   });
@@ -1198,7 +1207,7 @@ function liveRoute(t) {
   if (t.mode === "part") {   // a whole part at her own pace, checked on the phone
     if (LS && LS.live && LS.i === +t.li && old.mode === "part") return;
     startLesson(+t.li); LS.live = true; $("quit").classList.add("hidden"); $("prog").parentNode.classList.remove("hidden");
-    LS.queue = LS.queue.filter(function (it) { var r = LIVE.mine[it.id]; if (r && r.ok) { LS.done++; return false; } return true; });
+    LS.queue = LS.queue.filter(function (it) { var ok = [it].concat(it.sp || []).some(function (x) { var r = LIVE.mine[x.id]; return r && r.ok; }); if (ok) { LS.done++; return false; } return true; });
     next(); return;
   }
   if (t.mode === "one" && t.pos) {
