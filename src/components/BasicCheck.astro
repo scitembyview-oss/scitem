@@ -9,14 +9,18 @@ interface Props {
   questions: Question[];
   /** show √ π π² buttons under every number answer (on all of them, so the buttons don't hint which answers have a root) */
   symbols?: boolean;
+  /** long multiple-choice set: jump grid, running clock, and answers kept on the device until sent */
+  exam?: boolean;
 }
 // Answers are NOT here: they live encrypted in src/data/check-keys.json and are only opened on the teacher page.
-const { id, title, questions, symbols = false } = Astro.props;
+const { id, title, questions, symbols = false, exam = false } = Astro.props;
 ---
-<section class="quiz" data-id={id} data-sheet={SHEET_URL}>
+<section class="quiz" data-id={id} data-sheet={SHEET_URL} data-exam={exam ? '' : undefined}>
   <a class="crumb" href="/students/">← สำหรับนักเรียน · เช็คพื้นฐานก่อนเรียน</a>
   <h1>{title}</h1>
-  <p class="lead">ทำก่อนเรียน เพื่อให้ครูรู้ว่าต้องทวนพื้นฐานตรงไหน ไม่มีผลกับคะแนน ตอบตามที่คิดได้เลย ทำไม่ได้ก็ข้ามได้</p>
+  {exam
+    ? <p class="lead">ดูว่าหัวข้อไหนพร้อมสอบแล้ว หัวข้อไหนต้องซ่อมก่อน ข้อที่ไม่รู้จริง ๆ ให้ข้าม อย่าเดา ครูจะได้ช่วยถูกจุด</p>
+    : <p class="lead">ทำก่อนเรียน เพื่อให้ครูรู้ว่าต้องทวนพื้นฐานตรงไหน ไม่มีผลกับคะแนน ตอบตามที่คิดได้เลย ทำไม่ได้ก็ข้ามได้</p>}
 
   <form class="card" id="start">
     <label for="name">ชื่อเล่น</label>
@@ -24,15 +28,23 @@ const { id, title, questions, symbols = false } = Astro.props;
       <input id="name" class="name" maxlength="30" autocomplete="off" required />
       <button type="submit">เริ่มทำ</button>
     </div>
-    <p class="hint">มี {questions.length} ข้อ ทำทีละข้อ ตอบเป็นตัวเลขหรือเลือกตัวเลือก ไม่ต้องแสดงวิธีทำ ไม่ใช้เครื่องคิดเลข ระบบจับเวลาแต่ละข้อ</p>
+    {exam
+      ? <p class="hint">มี {questions.length} ข้อ 4 ตัวเลือก ควรใช้เวลาไม่เกิน 60 นาที ไม่ใช้เครื่องคิดเลข เตรียมกระดาษทด ข้ามไปมาระหว่างข้อได้ ถ้าหน้าเว็บปิดไป เปิดลิงก์เดิมในเครื่องเดิมแล้วทำต่อได้</p>
+      : <p class="hint">มี {questions.length} ข้อ ทำทีละข้อ ตอบเป็นตัวเลขหรือเลือกตัวเลือก ไม่ต้องแสดงวิธีทำ ไม่ใช้เครื่องคิดเลข ระบบจับเวลาแต่ละข้อ</p>}
     {symbols && <p class="hint">ถ้าคำตอบติดรูทหรือ π ไม่ต้องแปลงเป็นทศนิยม กดปุ่ม √ π π² ใต้ช่องคำตอบ เช่น 2√10 หรือ 20π²</p>}
   </form>
 
   <form id="qs" hidden>
+    {exam && (
+      <div class="map">
+        <p><span id="done"></span> <span id="clock" class="clock"></span></p>
+        <div class="grid">{questions.map((_, qi) => <button type="button" class="jump" data-go={qi} aria-label={`ไปข้อ ${qi + 1}`}>{qi + 1}</button>)}</div>
+      </div>
+    )}
     <div class="progress"><div class="bar" id="bar"></div></div>
     {questions.map((q, qi) => (
       <fieldset class="card q" data-kind={q.kind} hidden>
-        <legend><span class="num">ข้อ {qi + 1}/{questions.length}</span> <span class="lab">{q.label}</span></legend>
+        <legend><span class="num">ข้อ {qi + 1}/{questions.length}</span> {q.label && <span class="lab">{q.label}</span>}</legend>
         <p class="qt" set:html={q.text} />
         {q.kind === 'num' ? (
           <div class="parts">
@@ -98,14 +110,42 @@ const { id, title, questions, symbols = false } = Astro.props;
   const next = document.getElementById('next') as HTMLButtonElement;
   const bar = document.getElementById('bar')!;
   const ms = sets.map(() => 0);
+  const exam = root.dataset.exam !== undefined;
+  const KEEP = `scitem-check-${id}`;
+  const jumps = [...qs.querySelectorAll<HTMLButtonElement>('.jump')];
   let cur = 0;
   let since = 0;
   let name = '';
+  let timer = 0;
+
+  // Exam mode: answers + times are kept on this device, so a closed tab or a reload does not lose 30 answers.
+  function save() {
+    if (!exam) return;
+    if (since) ms[cur] += Date.now() - since;
+    since = Date.now();
+    try { localStorage.setItem(KEEP, JSON.stringify({ name, cur, ms, answers: sets.map(answerOf) })); } catch {}
+  }
+  function paint() {
+    if (!exam) return;
+    const got = sets.map((f) => !!answerOf(f));
+    jumps.forEach((b, k) => {
+      b.classList.toggle('got', got[k]);
+      if (k === cur) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+    });
+    document.getElementById('done')!.textContent = `ตอบแล้ว ${got.filter(Boolean).length}/${sets.length}`;
+  }
+  function tick() {
+    const s = Math.floor((ms.reduce((a, b) => a + b, 0) + (since ? Date.now() - since : 0)) / 1000);
+    document.getElementById('clock')!.textContent = `เวลา ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} นาที`;
+  }
 
   function show(i: number) {
     if (since) ms[cur] += Date.now() - since;
     cur = i;
     since = Date.now();
+    save();
+    paint();
+    if (exam) qs.scrollIntoView({ block: 'start', behavior: 'instant' });
     sets.forEach((f, k) => (f.hidden = k !== i));
     prev.style.visibility = i === 0 ? 'hidden' : 'visible';
     next.textContent = i === sets.length - 1 ? 'ส่งคำตอบ' : 'ข้อถัดไป';
@@ -126,6 +166,7 @@ const { id, title, questions, symbols = false } = Astro.props;
       return;
     }
     qs.hidden = true;
+    clearInterval(timer);
     const answers = sets.map(answerOf);
     const secs = ms.map((m) => Math.round(m / 1000));
     const code = encodeCheck([1, id, name, answers, secs, Math.round(Date.now() / 60000)]);
@@ -164,6 +205,7 @@ const { id, title, questions, symbols = false } = Astro.props;
         if (!(await r.json()).ok) throw new Error();
         status.dataset.s = 'ok';
         status.textContent = 'ส่งคำตอบให้ครูแล้ว ✓ ปิดหน้านี้ได้เลย';
+        if (exam) try { localStorage.removeItem(KEEP); } catch {}
         backup.hidden = true;
       } catch {
         status.dataset.s = 'fail';
@@ -182,8 +224,34 @@ const { id, title, questions, symbols = false } = Astro.props;
     if (!name) return;
     start.hidden = true;
     qs.hidden = false;
-    show(0);
+    if (exam) timer = window.setInterval(() => { tick(); save(); }, 1000);
+    show(resume);
+    if (exam) tick();
   });
+  let resume = 0;
+  if (exam) {
+    try {
+      const old = JSON.parse(localStorage.getItem(KEEP) ?? 'null');
+      if (old?.answers?.length === sets.length) {
+        (document.getElementById('name') as HTMLInputElement).value = old.name;
+        old.answers.forEach((a: string, k: number) => {
+          const r = sets[k].querySelectorAll<HTMLInputElement>('input[type=radio]')[a === '' ? -1 : Number(a)];
+          if (r) r.checked = true;
+          ms[k] = old.ms[k] || 0;
+        });
+        resume = old.cur || 0;
+        start.querySelector('button')!.textContent = 'ทำต่อ';
+      }
+    } catch {}
+    qs.addEventListener('change', () => { save(); paint(); });
+    // tap a chosen option again to clear it (so a guess can be taken back)
+    qs.querySelectorAll<HTMLInputElement>('input[type=radio]').forEach((r) => {
+      let was = false;
+      r.closest('label')!.addEventListener('pointerdown', () => (was = r.checked));
+      r.addEventListener('click', () => { if (was) { r.checked = false; was = false; save(); paint(); } });
+    });
+    jumps.forEach((b) => b.addEventListener('click', () => show(Number(b.dataset.go))));
+  }
   // Symbol buttons type into the answer box the student last touched (default: the first box of that question).
   let lastBox: HTMLInputElement | null = null;
   qs.addEventListener('focusin', (e) => {
@@ -215,7 +283,7 @@ const { id, title, questions, symbols = false } = Astro.props;
 </script>
 
 <style>
-  .quiz { max-width: 640px; margin: 0 auto; padding: 32px 0 16px; }
+  .quiz { max-width: 640px; margin: 0 auto; padding: 32px 20px 16px; }
   .crumb { display: inline-block; color: var(--muted); font-weight: 600; text-decoration: none; padding: 6px 0; }
   .crumb:hover { color: var(--ink); }
   h1 { font-size: clamp(1.8rem, 6vw, 2.4rem); line-height: 1.2; margin: 4px 0 12px; }
@@ -255,6 +323,13 @@ const { id, title, questions, symbols = false } = Astro.props;
   .nav #next { flex: 1; max-width: 60%; margin-left: auto; }
   .progress { height: 6px; background: var(--border); border-radius: 99px; margin: 0 0 14px; overflow: hidden; }
   .bar { height: 100%; width: 0; background: var(--brand); transition: width 0.2s; }
+  .map p { margin: 0 0 8px; font-weight: 600; display: flex; justify-content: space-between; gap: 10px; }
+  .clock { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; margin: 0 0 14px; }
+  .jump { min-height: 38px; padding: 0; border-radius: 8px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); font-size: 0.95rem; }
+  .jump.got { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); }
+  .jump[aria-current] { outline: 3px solid var(--ink); outline-offset: -1px; }
+  .qt :global(.fig) { display: block; width: 100%; max-width: 380px; height: auto; margin: 14px auto 0; font-family: inherit; }
   .hint { color: var(--muted); font-size: 0.92rem; margin: 10px 0 0; }
   .result h2 { margin: 0 0 6px; color: var(--brand); }
   .status { font-weight: 700; font-size: 1.1rem; }

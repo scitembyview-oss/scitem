@@ -1,7 +1,11 @@
 ---
 import Base from '../layouts/Base.astro';
 import { items, kinds } from '../data/catalog';
-const share = items.filter((it) => it.href && it.kind !== 'tool');
+const share = [
+  // unlisted: linked here and on the hub only, so students do not see the questions before class
+  { href: '/check/ready/', title: 'เช็คความพร้อมสอบเข้า ม.4', kind: 'check' as const, th: 'ฟิสิกส์ 7 หัวข้อ 30 ข้อ' },
+  ...items.filter((it) => it.href && it.kind !== 'tool'),
+];
 ---
 <Base title="ครู · scitem" description="หน้าครู ดูผลเช็คพื้นฐาน" noindex>
   <section class="t">
@@ -60,8 +64,10 @@ const share = items.filter((it) => it.href && it.kind !== 'tool');
   import { checks, type Question } from '../data/checks';
   import { SHEET_URL, CLASS_SHEET_URL } from '../data/catalog';
 
-  type Q = { label: string; kind: 'num' | 'mc'; answers?: string[]; answer?: number; solution: string };
-  type Keys = Record<string, { title: string; questions: Q[] }>;
+  type Q = { label: string; kind: 'num' | 'mc'; answers?: string[]; answer?: number; solution: string;
+    topic?: string; skill?: string; level?: string; traps?: string[] };
+  /** topics: the quiz gets a per-topic, per-student summary; slow: seconds after which a question's time turns orange (default 90) */
+  type Keys = Record<string, { title: string; questions: Q[]; topics?: string[]; slow?: number }>;
 
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const STORE = 'scitem-teacher-pw';
@@ -184,7 +190,7 @@ const share = items.filter((it) => it.href && it.kind !== 'tool');
   // Signs Check (public/signs-check/) is checked on the student's iPad and sends ready-made report lines
   const SIGNS_QUIZ = 'signs-1';
   // Phone lessons (public/light-m3-go/, light-m4-go/): one text line per finished lesson, newest send has everything
-  const GO_TITLES: Record<string, string> = { 'go-light3': 'Light Mission 3 บนมือถือ', 'go-light4': 'Light Mission 4 บนมือถือ' };
+  const GO_TITLES: Record<string, string> = { 'go-light3': 'Light Mission 3 บนมือถือ', 'go-light4': 'Light Mission 4 บนมือถือ', 'go-ratio1': 'Ratio Workshop (ศัพท์) บนมือถือ' };
   const score = (r: Row) => keys![r.quiz].questions.filter((q, i) => grade(q, r.answers[i] ?? '')).length;
   const when = (ms: number) => new Date(ms).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -203,7 +209,7 @@ const share = items.filter((it) => it.href && it.kind !== 'tool');
         `<li><button type="button" data-i="${i}"><b>${esc(r.name)}</b><span>${when(r.at)}</span><em>${esc((r.answers[1] ?? '').replace(/^Right first try (\d+\/\d+).*/, '$1'))}</em></button></li>`).join('')}</ul>`;
       const n = keys![quiz].questions.length;
       return `<h3>${esc(checks[quiz]?.title ?? keys![quiz].title)} <span class="cnt">${rows.length} คน</span></h3><ul class="who">${rows.map(([r, i]) =>
-        `<li><button type="button" data-i="${i}"><b>${esc(r.name)}</b><span>${when(r.at)}${r.code ? ' · จากรหัส' : ''}</span><em>${score(r)}/${n}</em></button></li>`).join('')}</ul>`;
+        `<li><button type="button" data-i="${i}"><b>${esc(r.name)}</b><span>${when(r.at)}${r.code ? ' · จากรหัส' : ''}</span><em>${score(r)}/${n}</em></button></li>`).join('')}</ul>${keys![quiz].topics ? `<button type="button" class="sumbtn" data-sum="${esc(quiz)}">สรุปรายหัวข้อ รายคน</button>` : ''}`;
     }).join('');
     $('rows').innerHTML = html || '<p class="hint">ยังไม่มีใครส่ง</p>';
   }
@@ -215,6 +221,50 @@ const share = items.filter((it) => it.href && it.kind !== 'tool');
     if (m.joiner) return vals.map(v).join(m.joiner);
     return m.parts.map((p, i) => [p.label, vals[i] ? `<b>${v(vals[i])}</b>` : '—', p.unit].filter(Boolean).join(' ')).join(', ');
   }
+
+  // Per-topic results (quizzes whose key has `topics`)
+  const topicOf = (r: Row, topic: string) => {
+    const qs = keys![r.quiz].questions.map((q, i) => ({ q, a: r.answers[i] ?? '' })).filter((x) => x.q.topic === topic);
+    return { n: qs.length, ok: qs.filter((x) => grade(x.q, x.a)).length };
+  };
+  const band = (ok: number, n: number) => (ok / n >= 0.75 ? 'good' : ok / n >= 0.5 ? 'mid' : 'low');
+  const BAND = { good: 'พร้อม', mid: 'ทวนอีกนิด', low: 'ต้องซ่อม' };
+
+  // Topics down the side, students across: 3–4 students fit a phone. Only each student's newest result counts.
+  function summary(quiz: string) {
+    const key = keys![quiz];
+    const seen = new Set<string>();
+    const rows = all.filter((r) => r.quiz === quiz).filter((r) => {
+      const k = r.name.trim().toLowerCase();
+      return !seen.has(k) && !!seen.add(k);
+    });
+    const table = key.topics!.map((topic) => {
+      const per = rows.map((r) => topicOf(r, topic));
+      const ok = per.reduce((a, p) => a + p.ok, 0), n = per.reduce((a, p) => a + p.n, 0);
+      const low = rows.filter((_, i) => band(per[i].ok, per[i].n) === 'low').map((r) => r.name);
+      return { topic, ok, n, low, html: `<tr><th>${esc(topic)}</th>${per.map((p) => `<td class="${band(p.ok, p.n)}">${p.ok}/${p.n}</td>`).join('')}<td class="${band(ok, n)}"><b>${Math.round((100 * ok) / n)}%</b></td></tr>` };
+    });
+    const weak = table.filter((x) => x.low.length || band(x.ok, x.n) !== 'good').sort((a, b) => a.ok / a.n - b.ok / b.n);
+    const missed = key.questions.map((q, k) => ({ q, k, who: rows.filter((r) => !grade(q, r.answers[k] ?? '')) }))
+      .filter((x) => x.who.length).sort((a, b) => b.who.length - a.who.length || a.k - b.k);
+    show(`<button type="button" class="ghost" id="back">← กลับไปรายการ</button>
+      <h2>${esc(key.title)}</h2>
+      <p class="hint">${rows.length} คน · ถ้าส่งหลายครั้ง นับครั้งล่าสุด · แตะชื่อเพื่อดูรายข้อ</p>
+      <div class="tablewrap"><table class="topics"><thead><tr><th>หัวข้อ</th>${rows.map((r) => `<th><button type="button" data-i="${all.indexOf(r)}">${esc(r.name)}</button></th>`).join('')}<th>กลุ่ม</th></tr></thead>
+        <tbody>${table.map((x) => x.html).join('')}</tbody>
+        <tfoot><tr><th>รวม (เต็ม ${key.questions.length})</th>${rows.map((r) => `<td><b>${score(r)}</b></td>`).join('')}<td></td></tr></tfoot></table></div>
+      <p class="hint legend"><span class="good">พร้อม 75% ขึ้นไป</span> <span class="mid">ทวนอีกนิด 50–74%</span> <span class="low">ต้องซ่อม ต่ำกว่า 50%</span></p>
+      <h3>ซ่อมหัวข้อไหนก่อน</h3>
+      ${weak.length ? `<ol class="fix">${weak.map((x) => `<li><b>${esc(x.topic)}</b> ทั้งกลุ่ม ${Math.round((100 * x.ok) / x.n)}%${x.low.length ? ` · ต้องซ่อม: ${x.low.map(esc).join(', ')}` : ''}</li>`).join('')}</ol>` : '<p>ทุกหัวข้อผ่าน 75% แล้ว</p>'}
+      <h3>ข้อที่พลาดมากที่สุด</h3>
+      ${missed.length ? `<ul class="missed">${missed.map((x) => `<li><b>ข้อ ${x.k + 1} · ${esc(x.q.skill ?? x.q.label)}</b><span>${esc(x.q.topic)} · ${esc(x.q.level)} · พลาด ${x.who.length}/${rows.length} คน: ${x.who.map((r) => esc(r.name)).join(', ')}</span></li>`).join('')}</ul>` : '<p>ไม่มีข้อที่พลาด</p>'}`);
+  }
+
+  // One student's topic bars, on top of the question list
+  const topicBars = (r: Row) => `<ul class="tb">${keys![r.quiz].topics!.map((topic) => {
+    const { ok, n } = topicOf(r, topic), b = band(ok, n);
+    return `<li class="${b}"><span>${esc(topic)}</span><div><i style="width:${(100 * ok) / n}%"></i></div><b>${ok}/${n}</b><small>${BAND[b]}</small></li>`;
+  }).join('')}</ul><label class="keep"><input type="checkbox" id="onlyWrong"> ดูเฉพาะข้อที่ผิดหรือข้าม</label>`;
 
   function open(i: number) {
     const r = all[i];
@@ -228,7 +278,7 @@ const share = items.filter((it) => it.href && it.kind !== 'tool');
       <details class="raw"><summary>ข้อความผลแบบเต็ม</summary><pre class="signs">${r.answers.map(esc).join('\n')}</pre></details>`);
       return void signsReport(r);
     }
-    const { title, questions } = keys![r.quiz];
+    const { title, questions, topics, slow = 90 } = keys![r.quiz];
     const meta = checks[r.quiz]?.questions;
     const total = r.secs.reduce((a, b) => a + (b || 0), 0);
     const blocks = questions.map((q, k) => {
@@ -242,6 +292,7 @@ const share = items.filter((it) => it.href && it.kind !== 'tool');
           ? `<ul class="opts">${m.options.map((o, oi) => `<li class="${oi === q.answer ? 'right' : ''}${String(oi) === a ? ' picked' : ''}"><b>${'กขคง'[oi]}.</b> ${o}${String(oi) === a ? ' <em>← นักเรียนตอบ</em>' : ''}${oi === q.answer ? ' <em>✓ เฉลย</em>' : ''}</li>`).join('')}</ul>`
           : `<p>นักเรียนตอบ: ${blank ? '—' : 'กขคง'[Number(a)]} · เฉลย: ${'กขคง'[q.answer!]}</p>`;
         if (blank) body += '<p class="you">นักเรียนไม่ได้ตอบ</p>';
+        else if (q.traps?.[Number(a)]) body += `<p class="you">ข้อสังเกต: ${q.traps[Number(a)]}</p>`;
       } else {
         body += `<p class="you">นักเรียนตอบ: ${blank ? '—' : fmt(m, a.split('|'), true)}</p><p class="key">เฉลย: ${fmt(m, q.answers!, false)}</p>`;
       }
@@ -251,8 +302,9 @@ const share = items.filter((it) => it.href && it.kind !== 'tool');
     }).join('');
     show(`<button type="button" class="ghost" id="back">← กลับไปรายการ</button>
       <h2>${esc(r.name)} <span class="cnt">${score(r)}/${questions.length} · ${mmss(total)}</span></h2>
-      <p class="hint">${esc(title)} · ส่งเมื่อ ${when(r.at)} · ข้อที่ใช้เวลาเกิน 1 นาทีครึ่งเวลาเป็นสีส้ม</p>${blocks}`);
-    $('detail').querySelectorAll('.qa small').forEach((el, k) => (r.secs[k] ?? 0) > 90 && el.classList.add('slow'));
+      <p class="hint">${esc(title)} · ส่งเมื่อ ${when(r.at)} · ข้อที่ใช้เวลาเกิน ${slow === 90 ? '1 นาทีครึ่ง' : `${slow / 60} นาที`}เวลาเป็นสีส้ม</p>${topics ? topicBars(r) : ''}${blocks}`);
+    $('onlyWrong')?.addEventListener('change', (e) => $('detail').classList.toggle('onlywrong', (e.target as HTMLInputElement).checked));
+    $('detail').querySelectorAll('.qa small').forEach((el, k) => (r.secs[k] ?? 0) > slow && el.classList.add('slow'));
   }
 
   // Signs Check dashboard: the student page stores one class-sheet row per question (id = "<run>-<question>")
@@ -404,6 +456,7 @@ const share = items.filter((it) => it.href && it.kind !== 'tool');
 
   function show(html: string) {
     $('detail').innerHTML = html;
+    $('detail').classList.remove('onlywrong');
     $('back').addEventListener('click', close);
     $('list').hidden = true;
     $('tools').hidden = true;
@@ -418,6 +471,12 @@ const share = items.filter((it) => it.href && it.kind !== 'tool');
   }
 
   $('rows').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-i]');
+    if (b) open(Number(b.dataset.i));
+    const s = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-sum]');
+    if (s) summary(s.dataset.sum!);
+  });
+  $('detail').addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-i]');
     if (b) open(Number(b.dataset.i));
   });
@@ -569,5 +628,36 @@ const share = items.filter((it) => it.href && it.kind !== 'tool');
   #detail :global(.lv li) { border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; }
   #detail :global(.lv b) { color: var(--brand); }
   #detail :global(.lv small) { display: block; color: var(--muted); }
+  #detail :global(.fig) { display: block; width: 100%; max-width: 380px; height: auto; margin: 12px 0 0; font-family: inherit; }
+  #rows :global(.sumbtn), #detail :global(#back) { font: inherit; font-weight: 700; min-height: 44px; padding: 8px 18px; border: 2px solid var(--brand); border-radius: 999px; background: transparent; color: var(--brand); cursor: pointer; }
+  #rows :global(.sumbtn) { margin: 8px 0 4px; background: var(--brand); color: #fff; }
+  #detail :global(.topics) { border-collapse: separate; border-spacing: 3px; width: 100%; font-size: 0.92rem; }
+  #detail :global(.topics th) { text-align: left; font-size: 0.92rem; line-height: 1.3; min-width: 5.4em; }
+  #detail :global(.topics thead th:not(:first-child)), #detail :global(.topics td) { text-align: center; min-width: 2.8em; }
+  #detail :global(.topics thead button) { background: transparent; color: var(--brand); border: 0; padding: 8px 0; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+  #detail :global(.topics td) { padding: 8px 2px; border-radius: 8px; font-variant-numeric: tabular-nums; }
+  #detail :global(.topics tbody td), #detail :global(.legend span) { font-weight: 700; }
+  #detail :global(td.good), #detail :global(.legend .good) { background: #e7f8ef; color: #146c33; }
+  #detail :global(td.mid), #detail :global(.legend .mid) { background: #fff4d6; color: #7a4d00; }
+  #detail :global(td.low), #detail :global(.legend .low) { background: #fdecea; color: #9a3322; }
+  #detail :global(.legend) { display: flex; flex-wrap: wrap; gap: 6px; }
+  #detail :global(.legend span) { border-radius: 8px; padding: 3px 10px; }
+  #detail :global(h3) { margin: 22px 0 6px; font-size: 1.1rem; }
+  #detail :global(.fix) { margin: 0; padding-left: 1.4em; }
+  #detail :global(.missed) { list-style: none; margin: 0; padding: 0; }
+  #detail :global(.missed li) { border-top: 1px solid var(--border); padding: 8px 0; }
+  #detail :global(.missed span) { display: block; color: var(--muted); font-size: 0.9rem; }
+  #detail :global(.tb) { list-style: none; margin: 14px 0; padding: 0; display: grid; gap: 10px; }
+  #detail :global(.tb li) { display: grid; grid-template-columns: 1fr auto auto; gap: 2px 10px; align-items: baseline; }
+  #detail :global(.tb div) { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--border); overflow: hidden; }
+  #detail :global(.tb i) { display: block; height: 100%; }
+  #detail :global(.tb .good i) { background: #16a34a; }
+  #detail :global(.tb .mid i) { background: #e0a100; }
+  #detail :global(.tb .low i) { background: #a6402a; }
+  #detail :global(.tb small) { grid-row: 1; grid-column: 3; min-width: 5.5em; text-align: right; color: var(--muted); }
+  #detail :global(.tb span) { grid-column: 1; grid-row: 1; }
+  #detail :global(.tb b) { grid-column: 2; grid-row: 1; }
+  #detail :global(.keep) { font-weight: 400; color: var(--muted); margin: 10px 0; display: flex; gap: 8px; align-items: center; }
+  #detail.onlywrong :global(.qa.ok) { display: none; }
   #detail :global(.flag) { color: #a6402a; font-size: 0.9rem; }
 </style>

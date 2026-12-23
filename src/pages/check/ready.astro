@@ -1,0 +1,17 @@
+---
+import Base from '../../layouts/Base.astro';
+import BasicCheck from '../../components/BasicCheck.astro';
+import { checks } from '../../data/checks';
+
+// Questions: src/data/ready-1.json · answer key + solutions + topics: encrypted in src/data/check-keys.json under "ready-1".
+const { title, questions } = checks['ready-1'];
+---
+<Base title="เช็คความพร้อมสอบเข้า ม.4 (ฟิสิกส์) · scitem" description="เช็คความพร้อมฟิสิกส์สอบเข้า ม.4 30 ข้อ 7 หัวข้อ" noindex>
+  <BasicCheck id="ready-1" title={title} questions={questions} exam />
+</Base>
+
+<style is:global>
+  /* the tall sticky header would cover the question on a phone */
+  .site-header { position: static; }
+  html { scroll-padding-top: 12px; }
+</style>
