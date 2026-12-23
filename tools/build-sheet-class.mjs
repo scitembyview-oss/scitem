@@ -10,7 +10,7 @@
 // sol: {stage: {a, lines}} (into key.json only). The teacher moves the stages and gives coins on #live. See QUEST in the shell.
 // An exam class (close1): the answers file also has exam: {pass, mins} (no skills): every question is set A (one answer, final, results
 // hidden until the teacher opens them on #live), no coins, a countdown of mins from leaving the cover, #live scores against pass. See EXAM in the shell.
-// Answer boxes: --answers <answers.json> (kept OUT of the repo, e.g. project files) = {q: [{id, page, name, parts: [{l, v, u, tol?} | {l, c: [choices], a} | {l, t: 1}]}]}; a part with nu: 1 is a number with no unit box (maths).
+// Answer boxes: --answers <answers.json> (kept OUT of the repo, e.g. project files) = {q: [{id, page, name, parts: [{l, v, u, tol?} | {l, c: [choices], a} | {l, t: 1}]}]}; a part with nu: 1 is a number with no unit box (maths); a part with t: 1 is a typed text answer (a big box, the teacher marks it; optional a = model answer for #live).
 // The labels and choices go into the page; the values (v, u, a) only into key.json. Use "-" as key.pdf for a class without key pages.
 // Usage: node tools/build-sheet-class.mjs <student.pdf> <key.pdf|-> <title> <teacher code> <out dir> <class id> [--local] [--answers <file>] [--kmap 1,1,2,...] [--show-work]
 //   e.g. node tools/build-sheet-class.mjs lesson3-student.pdf lesson3-key.pdf "Living Things and Weather" <code> public/class/sci3 sci3
@@ -102,10 +102,10 @@ for (const q of ansQ) {
   // sec/stage/boss/skill: a game class (the answers file has "skills"); public, no answers in them
   const meta = Object.fromEntries(['sec', 'stage', 'boss', 'skill', 'bets'].filter((k) => q[k] != null).map((k) => [k, q[k]]));
   if (ansAll.exam && !meta.sec) meta.sec = 'A';   // an exam class: every question is one answer, results hidden until the teacher opens them
-  (qs[pid] ||= []).push({ id: q.id, name: q.name, ...meta, parts: q.parts.map((p) => (p.c ? { l: p.l, c: p.c } : p.nu ? { l: p.l, nu: 1 } : { l: p.l })) });
+  (qs[pid] ||= []).push({ id: q.id, name: q.name, ...meta, parts: q.parts.map((p) => (p.c ? { l: p.l, c: p.c } : p.nu ? { l: p.l, nu: 1 } : p.t ? { l: p.l, t: 1 } : { l: p.l })) });
   if (q.kpage) kq[q.id] = q.kpage - 1;
   if (q.hint) kh[q.id] = q.hint;                    // [top, bottom] of its worked-solution box on the key page, 0..1
-  answers[q.id] = q.parts.map((p) => (p.c ? { c: 1, a: p.a } : p.t ? { t: 1 } : { v: p.v, u: p.u ?? '', ...(p.tol ? { tol: p.tol } : {}), ...(p.nu ? { nu: 1 } : {}) }));
+  answers[q.id] = q.parts.map((p) => (p.c ? { c: 1, a: p.a } : p.t ? { t: 1, ...(p.a ? { a: p.a } : {}) } : { v: p.v, u: p.u ?? '', ...(p.tol ? { tol: p.tol } : {}), ...(p.nu ? { nu: 1 } : {}) }));
 }
 // kmap[student page] = the key page to open for it (the first question on that page, else the page before's)
 if (kmapArg) { if (kmapArg.length !== sp.length || kmapArg.some((k) => !(k >= 0 && k < kp.length))) throw new Error(`--kmap needs ${sp.length} page numbers from 1 to ${kp.length}`); kmap.push(...kmapArg); }
