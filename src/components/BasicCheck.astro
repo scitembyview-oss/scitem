@@ -11,14 +11,17 @@ interface Props {
   symbols?: boolean;
   /** long multiple-choice set: jump grid, running clock, and answers kept on the device until sent */
   exam?: boolean;
+  /** exam with a time limit: the clock counts down and the answers are sent when it reaches 0 */
+  minutes?: number;
 }
 // Answers are NOT here: they live encrypted in src/data/check-keys.json and are only opened on the teacher page.
-const { id, title, questions, symbols = false, exam = false } = Astro.props;
+const { id, title, questions, symbols = false, exam = false, minutes = 0 } = Astro.props;
 ---
-<section class="quiz" data-id={id} data-sheet={SHEET_URL} data-exam={exam ? '' : undefined}>
+<section class="quiz" data-id={id} data-sheet={SHEET_URL} data-exam={exam ? '' : undefined} data-minutes={minutes || undefined}>
   <a class="crumb" href="/students/">← สำหรับนักเรียน · เช็คพื้นฐานก่อนเรียน</a>
   <h1>{title}</h1>
-  {exam
+  {minutes ? <p class="lead">ทำเหมือนสอบจริง ข้อที่ติดให้ข้ามไปก่อนแล้วค่อยย้อนกลับมา ครูจะเฉลยและดูให้ว่าควรซ่อมหัวข้อไหน</p>
+  : exam
     ? <p class="lead">ดูว่าหัวข้อไหนพร้อมสอบแล้ว หัวข้อไหนต้องซ่อมก่อน ข้อที่ไม่รู้จริง ๆ ให้ข้าม อย่าเดา ครูจะได้ช่วยถูกจุด</p>
     : <p class="lead">ทำก่อนเรียน เพื่อให้ครูรู้ว่าต้องทวนพื้นฐานตรงไหน ไม่มีผลกับคะแนน ตอบตามที่คิดได้เลย ทำไม่ได้ก็ข้ามได้</p>}
 
@@ -28,7 +31,8 @@ const { id, title, questions, symbols = false, exam = false } = Astro.props;
       <input id="name" class="name" maxlength="30" autocomplete="off" required />
       <button type="submit">เริ่มทำ</button>
     </div>
-    {exam
+    {minutes ? <p class="hint">มี {questions.length} ข้อ 4 ตัวเลือก เวลา {minutes} นาที นับถอยหลังทันทีที่กดเริ่ม ครบเวลาแล้วระบบส่งคำตอบให้เอง ไม่ใช้เครื่องคิดเลข เตรียมกระดาษทดให้พร้อมก่อนกด ถ้าหน้าเว็บปิดไป เปิดลิงก์เดิมในเครื่องเดิมแล้วทำต่อได้</p>
+    : exam
       ? <p class="hint">มี {questions.length} ข้อ 4 ตัวเลือก ควรใช้เวลาไม่เกิน 60 นาที ไม่ใช้เครื่องคิดเลข เตรียมกระดาษทด ข้ามไปมาระหว่างข้อได้ ถ้าหน้าเว็บปิดไป เปิดลิงก์เดิมในเครื่องเดิมแล้วทำต่อได้</p>
       : <p class="hint">มี {questions.length} ข้อ ทำทีละข้อ ตอบเป็นตัวเลขหรือเลือกตัวเลือก ไม่ต้องแสดงวิธีทำ ไม่ใช้เครื่องคิดเลข ระบบจับเวลาแต่ละข้อ</p>}
     {symbols && <p class="hint">ถ้าคำตอบติดรูทหรือ π ไม่ต้องแปลงเป็นทศนิยม กดปุ่ม √ π π² ใต้ช่องคำตอบ เช่น 2√10 หรือ 20π²</p>}
@@ -111,6 +115,7 @@ const { id, title, questions, symbols = false, exam = false } = Astro.props;
   const bar = document.getElementById('bar')!;
   const ms = sets.map(() => 0);
   const exam = root.dataset.exam !== undefined;
+  const limit = Number(root.dataset.minutes ?? 0) * 60;
   const KEEP = `scitem-check-${id}`;
   const jumps = [...qs.querySelectorAll<HTMLButtonElement>('.jump')];
   let cur = 0;
@@ -136,7 +141,15 @@ const { id, title, questions, symbols = false, exam = false } = Astro.props;
   }
   function tick() {
     const s = Math.floor((ms.reduce((a, b) => a + b, 0) + (since ? Date.now() - since : 0)) / 1000);
-    document.getElementById('clock')!.textContent = `เวลา ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} นาที`;
+    const clock = document.getElementById('clock')!;
+    if (limit) {
+      const left = Math.max(0, limit - s);
+      clock.textContent = `เหลือ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} นาที`;
+      clock.classList.toggle('low', left <= 300);
+      if (!left) finish(true);
+      return;
+    }
+    clock.textContent = `เวลา ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} นาที`;
   }
 
   function show(i: number) {
@@ -158,15 +171,18 @@ const { id, title, questions, symbols = false, exam = false } = Astro.props;
     return [...f.querySelectorAll<HTMLInputElement>('input')].map((i) => i.value.trim().slice(0, 20)).join('|');
   }
 
-  function finish() {
+  function finish(timeUp = false) {
+    if (qs.hidden) return;
     ms[cur] += Date.now() - since;
     const blanks = sets.filter((f) => !answerOf(f).replace(/\|/g, '')).length;
-    if (blanks && !confirm(`ยังไม่ได้ตอบ ${blanks} ข้อ ส่งเลยไหม`)) {
+    if (!timeUp && blanks && !confirm(`ยังไม่ได้ตอบ ${blanks} ข้อ ส่งเลยไหม`)) {
       since = Date.now();
       return;
     }
     qs.hidden = true;
+    since = 0;
     clearInterval(timer);
+    if (timeUp) document.querySelector('#result h2')!.textContent = 'หมดเวลาแล้ว';
     const answers = sets.map(answerOf);
     const secs = ms.map((m) => Math.round(m / 1000));
     const code = encodeCheck([1, id, name, answers, secs, Math.round(Date.now() / 60000)]);
@@ -224,7 +240,7 @@ const { id, title, questions, symbols = false, exam = false } = Astro.props;
     if (!name) return;
     start.hidden = true;
     qs.hidden = false;
-    if (exam) timer = window.setInterval(() => { tick(); save(); }, 1000);
+    if (exam) timer = window.setInterval(() => { save(); tick(); }, 1000);
     show(resume);
     if (exam) tick();
   });
@@ -325,6 +341,7 @@ const { id, title, questions, symbols = false, exam = false } = Astro.props;
   .bar { height: 100%; width: 0; background: var(--brand); transition: width 0.2s; }
   .map p { margin: 0 0 8px; font-weight: 600; display: flex; justify-content: space-between; gap: 10px; }
   .clock { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .clock.low { color: #a6402a; font-weight: 700; }
   .grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; margin: 0 0 14px; }
   .jump { min-height: 38px; padding: 0; border-radius: 8px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); font-size: 0.95rem; }
   .jump.got { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); }
