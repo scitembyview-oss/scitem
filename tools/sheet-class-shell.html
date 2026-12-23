@@ -291,6 +291,8 @@ body.teacher #bar h1::after{content:" · จอครู (ซ่อน)";color:v
 .rq .pa .m{grid-column:1/-1;font-size:13px;font-weight:600;display:flex;align-items:center;gap:4px}
 .rq .m .ic{width:16px;height:16px}
 .rq .m.y{color:var(--good)}.rq .m.n{color:var(--bad)}.rq .m.t{color:var(--muted)}
+.pt .txt{display:block;width:100%;box-sizing:border-box;margin-top:6px;font:500 16px/1.45 var(--body);border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:var(--bg);color:inherit;resize:vertical;-webkit-user-select:text;user-select:text}
+.rq .v{white-space:pre-wrap}
 .rq textarea{font:500 15px var(--body);min-height:54px;border:1px solid var(--line);border-radius:9px;padding:6px 8px;background:var(--bg);resize:vertical}
 .rq .btns{display:flex;gap:6px}
 .rq .btns button{flex:1;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--card);display:inline-flex;align-items:center;justify-content:center;gap:6px}
@@ -739,13 +741,14 @@ function drawAns(){
   box.hidden=!qs.length||!(FB||SHOW);
   if(box.hidden){box.innerHTML="";return;}
   const SYM=["√","π","²","×10^","/","(",")"];if(qs.some(q=>q.parts.some(p=>p.nu)))SYM.unshift("−");   // a maths class: a minus key
-  const noSym=EXAM&&qs.every(q=>q.parts.every(p=>p.c));   // an exam of ก ข ค ง only: no maths keys
+  const noSym=qs.some(q=>q.parts.some(p=>p.t))||EXAM&&qs.every(q=>q.parts.every(p=>p.c));   // an exam of ก ข ค ง only: no maths keys
   box.innerHTML=(noSym?"":'<div class="sym">'+SYM.map(t=>`<button type="button" data-ins="${t}">${t==="×10^"?"×10ⁿ":t}</button>`).join("")+"</div>")+qs.map(q=>{
     const d=SHOW?{v:[]}:ansDraft(q.id);
     const g=secOf(q.id);
     return `<div class="qa" data-q="${esc(q.id)}"><h3>${esc(q.name)}</h3>`+(g==="D"&&q.boss?'<span class="boss">บอส · เหรียญ ×2</span>':"")+q.parts.map((p,k)=>{const v=d.v[k]||{};
       if(g&&p.c)return `<div class="pt">${q.parts.length>1?esc(p.l):""}<div class="ch4" data-k="${k}">${p.c.map(c=>`<button type="button" data-c="${esc(c)}"${v.c===c?' class="on"':""}>${esc(c)}</button>`).join("")}</div></div>`;
       return p.c?`<div class="pt">${esc(p.l)}<select data-k="${k}"><option value="">เลือก…</option>${p.c.map(c=>`<option${v.c===c?" selected":""}>${esc(c)}</option>`).join("")}</select></div>`
+        :p.t?`<div class="pt">${esc(p.l)}<textarea class="txt" data-k="${k}" rows="6" maxlength="1500" spellcheck="false" autocomplete="off" placeholder="Type your answer">${esc(v.n||"")}</textarea></div>`
         :`<div class="pt">${esc(p.l)}<div class="row"><input class="num" data-k="${k}" inputmode="decimal" autocomplete="off" placeholder="คำตอบ" value="${esc(v.n||"")}">${p.nu?"":`<input class="unit" data-k="${k}" autocomplete="off" autocapitalize="off" placeholder="หน่วย" value="${esc(v.u||"")}">`}</div></div>`;}).join("")
       +(g==="D"&&!SHOW?`<div class="bets">ลง${(q.bets||[1,2,3]).map(n=>`<button type="button" data-bet="${n}"${d.bet===n?' class="on"':""}>${n}<span class="coin"></span></button>`).join("")}</div>`:"")
       +(SHOW?(g?'<div class="st"></div>':""):`<button class="go" type="button"></button><div class="st"></div>`)+"</div>";}).join("");
@@ -755,7 +758,7 @@ function readCard(card){
   const q=QINFO[card.dataset.q],v=q.parts.map(()=>({}));
   for(const el of card.querySelectorAll("[data-k]")){const o=v[+el.dataset.k];
     if(el.classList.contains("ch4")){const b=el.querySelector("button.on");o.c=b?b.dataset.c:"";}
-    else if(el.tagName==="SELECT")o.c=el.value;else if(el.classList.contains("num"))o.n=el.value.trim().slice(0,40);else o.u=el.value.trim().slice(0,20);}
+    else if(el.tagName==="SELECT")o.c=el.value;else if(el.classList.contains("txt"))o.n=el.value.trim().slice(0,1500);else if(el.classList.contains("num"))o.n=el.value.trim().slice(0,40);else o.u=el.value.trim().slice(0,20);}
   return v;
 }
 function ansStatus(){
@@ -1414,6 +1417,7 @@ async function revealA(){
   const ids=QORDER.filter(q=>secOf(q)==="A"),body={};let n=0;
   for(const u of Object.keys(TREE)){if(!TREE[u]||TREE[u].show)continue;const a=TREE[u].ans||{};
     for(const q of ids){const an=a[q];if(!an)continue;const bk=BTREE[u]&&BTREE[u][q];if(bk&&bk.for===an.k)continue;
+      if(QINFO[q].parts.some(p=>p.t))continue;   // a typed answer waits for the teacher's own mark
       body[u+"/"+q]={ok:markOf(q,an),hint:"",for:an.k,at:{".sv":"timestamp"}};n++;}}
   if(!n){lNet(SETA+" ไม่มีข้อที่ต้องส่งผล");return;}
   if(!confirm("ส่ง"+SETA+" ("+n+" ข้อ) ให้น้องเห็นตอนนี้?"))return;
@@ -1716,7 +1720,7 @@ function autoSave(now){                    // a page goes to the Sheet 3 s after
 function go(i){if(i<0||i>=N||i===idx)return;if(QUEST&&i>QST[qStage].page)return;   // a quest: the stages after this one stay shut
   if(!STAFF)autoSave(true);idx=i;SEL=null;lasso=null;drag=null;if(!STAFF){ME.idx=i;save(K.me,ME);liveTouch();}render();$("scroll").scrollTop=0;pullRed();}
 $("prev").onclick=()=>go(idx-1);$("next").onclick=()=>go(idx+1);
-addEventListener("keydown",e=>{if(e.target.tagName==="INPUT")return;if(e.key==="ArrowLeft")go(idx-1);if(e.key==="ArrowRight")go(idx+1);});
+addEventListener("keydown",e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.key==="ArrowLeft")go(idx-1);if(e.key==="ArrowRight")go(idx+1);});
 
 let ansPg=-1;
 function render(){
