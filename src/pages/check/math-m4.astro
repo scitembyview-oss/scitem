@@ -1,0 +1,17 @@
+---
+import Base from '../../layouts/Base.astro';
+import BasicCheck from '../../components/BasicCheck.astro';
+import { checks } from '../../data/checks';
+
+// Questions: src/data/math-m4.json · answer key + solutions + topics: encrypted in src/data/check-keys.json under "math-m4".
+const { title, questions } = checks['math-m4'];
+---
+<Base title="เช็คพื้นฐานคณิตก่อนเรียนฟิสิกส์ ม.4 · scitem" description="ตรีโกณมิติ เวกเตอร์ กราฟ 10 ข้อ" noindex>
+  <BasicCheck id="math-m4" title={title} questions={questions} />
+</Base>
+
+<style is:global>
+  /* the tall sticky header would cover the question on a phone */
+  .site-header { position: static; }
+  html { scroll-padding-top: 12px; }
+</style>

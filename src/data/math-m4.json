@@ -1,0 +1,115 @@
+{
+ "title": "เช็คพื้นฐานคณิตก่อนเรียนฟิสิกส์ ม.4",
+ "questions": [
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "จากรูป cos θ มีค่าเท่าใด<svg class=\"fig\" viewBox=\"0 0 330 190\" role=\"img\" aria-label=\"สามเหลี่ยมมุมฉาก ด้านประกอบมุมฉากยาว 12 และ 5 มุม θ อยู่ตรงข้ามด้านยาว 5\" fill=\"none\" stroke=\"#14213d\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"display:block;width:100%;max-width:356px;height:auto;margin:12px auto\"><line x1=\"40\" y1=\"160\" x2=\"270\" y2=\"160\" /><line x1=\"270\" y1=\"160\" x2=\"270\" y2=\"64\" /><line x1=\"40\" y1=\"160\" x2=\"270\" y2=\"64\" /><polyline points=\"270,149 259,149 259,160\" stroke-width=\"1.5\"/><path d=\"M82 160A42 42 0 0 0 78.8 143.9\" stroke=\"#14213d\"/><text x=\"94.9\" y=\"154\" text-anchor=\"middle\" font-size=\"15\" fill=\"#14213d\" stroke=\"none\">θ</text><text x=\"155\" y=\"182\" text-anchor=\"middle\" font-size=\"15\" fill=\"#14213d\" stroke=\"none\">12</text><text x=\"278\" y=\"118\" text-anchor=\"start\" font-size=\"15\" fill=\"#14213d\" stroke=\"none\">5</text></svg>",
+   "options": [
+    "5/13",
+    "5/12",
+    "12/13",
+    "12/5"
+   ]
+  },
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "จุดบนพื้นอยู่ห่างจากฐานตึก 30 m มองเห็นยอดตึกเป็นมุมเงย 30° ตึกสูงเท่าใด<svg class=\"fig\" viewBox=\"0 0 350 205\" role=\"img\" aria-label=\"จุดบนพื้นห่างจากฐานตึก 30 เมตร มองยอดตึกเป็นมุมเงย 30 องศา\" fill=\"none\" stroke=\"#14213d\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"display:block;width:100%;max-width:378px;height:auto;margin:12px auto\"><line x1=\"20\" y1=\"170\" x2=\"330\" y2=\"170\" /><line x1=\"28\" y1=\"170\" x2=\"21\" y2=\"177\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"40\" y1=\"170\" x2=\"33\" y2=\"177\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"52\" y1=\"170\" x2=\"45\" y2=\"177\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"64\" y1=\"170\" x2=\"57\" y2=\"177\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"76\" y1=\"170\" x2=\"69\" y2=\"177\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"88\" y1=\"170\" x2=\"81\" y2=\"177\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"100\" y1=\"170\" x2=\"93\" y2=\"177\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"112\" y1=\"170\" x2=\"105\" y2=\"177\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"124\" y1=\"170\" x2=\"117\" y2=\"177\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"136\" y1=\"170\" x2=\"129\" y2=\"177\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"148\" y1=\"170\" x2=\"141\" y2=\"177\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"160\" y1=\"170\" x2=\"153\" y2=\"177\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"172\" y1=\"170\" x2=\"165\" y2=\"177\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"184\" y1=\"170\" x2=\"177\" y2=\"177\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"196\" y1=\"170\" x2=\"189\" y2=\"177\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"208\" y1=\"170\" x2=\"201\" y2=\"177\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"220\" y1=\"170\" x2=\"213\" y2=\"177\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"232\" y1=\"170\" x2=\"225\" y2=\"177\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"244\" y1=\"170\" x2=\"237\" y2=\"177\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"256\" y1=\"170\" x2=\"249\" y2=\"177\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"268\" y1=\"170\" x2=\"261\" y2=\"177\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"280\" y1=\"170\" x2=\"273\" y2=\"177\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"292\" y1=\"170\" x2=\"285\" y2=\"177\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"304\" y1=\"170\" x2=\"297\" y2=\"177\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"316\" y1=\"170\" x2=\"309\" y2=\"177\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><rect x=\"280\" y=\"40\" width=\"34\" height=\"130\" fill=\"#ffe9a8\"/><line x1=\"55\" y1=\"170\" x2=\"280\" y2=\"40\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><circle cx=\"55\" cy=\"170\" r=\"3.2\" fill=\"#14213d\" stroke=\"none\"/><path d=\"M99 170A44 44 0 0 0 93.1 148\" stroke=\"#14213d\"/><text x=\"116.8\" y=\"158.4\" text-anchor=\"middle\" font-size=\"15\" fill=\"#14213d\" stroke=\"none\">30°</text><polyline points=\"280,159 269,159 269,170\" stroke-width=\"1.5\"/><text x=\"168\" y=\"198\" text-anchor=\"middle\" font-size=\"15\" fill=\"#14213d\" stroke=\"none\">30 m</text><text x=\"322\" y=\"110\" text-anchor=\"start\" font-size=\"15\" fill=\"#14213d\" stroke=\"none\">h</text></svg>",
+   "options": [
+    "15 m",
+    "10√3 m",
+    "15√3 m",
+    "30√3 m"
+   ]
+  },
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "พื้นเอียงทำมุม 25° กับแนวราบ β เป็นมุมระหว่างแนวดิ่งกับเส้นที่ตั้งฉากกับพื้นเอียง β มีค่าเท่าใด<svg class=\"fig\" viewBox=\"0 0 350 205\" role=\"img\" aria-label=\"พื้นเอียงทำมุม 25 องศากับแนวราบ β คือมุมระหว่างแนวดิ่งกับเส้นตั้งฉากกับพื้นเอียง\" fill=\"none\" stroke=\"#14213d\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"display:block;width:100%;max-width:378px;height:auto;margin:12px auto\"><polygon points=\"40,170 320,170 320,39.4\" fill=\"#eef2fb\"/><path d=\"M88 170A48 48 0 0 0 83.5 149.7\" stroke=\"#14213d\"/><text x=\"106.4\" y=\"160.3\" text-anchor=\"middle\" font-size=\"15\" fill=\"#14213d\" stroke=\"none\">25°</text><line x1=\"230\" y1=\"81.4\" x2=\"211.4\" y2=\"41.5\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><line x1=\"230\" y1=\"81.4\" x2=\"269.8\" y2=\"166.6\" stroke=\"#2457d6\"/><polygon points=\"272.3,172 272.4,163.0 265.3,166.3\" fill=\"#2457d6\" stroke=\"none\"/><line x1=\"230\" y1=\"81.4\" x2=\"230.0\" y2=\"186.0\" stroke=\"#c2410c\"/><polygon points=\"230,192 233.9,183.9 226.1,183.9\" fill=\"#c2410c\" stroke=\"none\"/><circle cx=\"230\" cy=\"81.4\" r=\"3.2\" fill=\"#14213d\" stroke=\"none\"/><path d=\"M230 139.4A58 58 0 0 0 254.5 134\" stroke=\"#14213d\"/><text x=\"246\" y=\"158.6\" text-anchor=\"middle\" font-size=\"15\" fill=\"#14213d\" stroke=\"none\">β</text><text x=\"222\" y=\"202\" text-anchor=\"end\" font-size=\"14\" fill=\"#c2410c\" stroke=\"none\">แนวดิ่ง</text><text x=\"292\" y=\"194\" text-anchor=\"middle\" font-size=\"14\" fill=\"#2457d6\" stroke=\"none\">ตั้งฉากกับพื้นเอียง</text></svg>",
+   "options": [
+    "25°",
+    "45°",
+    "50°",
+    "65°"
+   ]
+  },
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "เดินไปทางตะวันออก 9 m ต่อด้วยทางเหนือ 8 m แล้วไปทางตะวันตก 3 m ขนาดของการกระจัดเป็นเท่าใด",
+   "options": [
+    "2 m",
+    "10 m",
+    "14 m",
+    "20 m"
+   ]
+  },
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "แรง 20 N ทำมุม 60° กับ<b>แนวดิ่ง</b> องค์ประกอบของแรงใน<b>แนวราบ</b>มีขนาดเท่าใด<svg class=\"fig\" viewBox=\"0 0 340 200\" role=\"img\" aria-label=\"แรง 20 นิวตัน ทำมุม 60 องศากับแนวดิ่ง\" fill=\"none\" stroke=\"#14213d\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"display:block;width:100%;max-width:367px;height:auto;margin:12px auto\"><line x1=\"80\" y1=\"170\" x2=\"80\" y2=\"30\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><line x1=\"80\" y1=\"170\" x2=\"310\" y2=\"170\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><line x1=\"80\" y1=\"170\" x2=\"248.0\" y2=\"73.0\" stroke=\"#14213d\"/><polygon points=\"253.2,70 244.2,70.7 248.1,77.4\" fill=\"#14213d\" stroke=\"none\"/><path d=\"M114.6 150A40 40 0 0 0 80 130\" stroke=\"#14213d\"/><text x=\"109\" y=\"124.8\" text-anchor=\"middle\" font-size=\"15\" fill=\"#14213d\" stroke=\"none\">60°</text><text x=\"261.2\" y=\"66\" text-anchor=\"start\" font-size=\"15\" fill=\"#14213d\" stroke=\"none\">20 N</text><text x=\"74\" y=\"28\" text-anchor=\"end\" font-size=\"14\" fill=\"#8a94ab\" stroke=\"none\">แนวดิ่ง</text><text x=\"300\" y=\"190\" text-anchor=\"middle\" font-size=\"14\" fill=\"#8a94ab\" stroke=\"none\">แนวราบ</text></svg>",
+   "options": [
+    "20√3 N",
+    "40√3/3 N",
+    "10√3 N",
+    "10 N"
+   ]
+  },
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "แรง 10 N สองแรงกระทำที่จุดเดียวกัน ทำมุมกัน 120° แรงลัพธ์มีขนาดเท่าใด<svg class=\"fig\" viewBox=\"0 0 330 220\" role=\"img\" aria-label=\"แรง 10 นิวตันสองแรงกระทำที่จุดเดียวกัน ทำมุมกัน 120 องศา\" fill=\"none\" stroke=\"#14213d\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"display:block;width:100%;max-width:356px;height:auto;margin:12px auto\"><path d=\"M125 136A30 30 0 0 0 125 84\" stroke=\"#14213d\"/><text x=\"162\" y=\"115\" text-anchor=\"middle\" font-size=\"15\" fill=\"#14213d\" stroke=\"none\">120°</text><line x1=\"110\" y1=\"110\" x2=\"157.0\" y2=\"28.6\" stroke=\"#2457d6\"/><polygon points=\"160,23.4 152.6,28.5 159.3,32.4\" fill=\"#2457d6\" stroke=\"none\"/><line x1=\"110\" y1=\"110\" x2=\"157.0\" y2=\"191.4\" stroke=\"#2457d6\"/><polygon points=\"160,196.6 159.3,187.6 152.6,191.5\" fill=\"#2457d6\" stroke=\"none\"/><circle cx=\"110\" cy=\"110\" r=\"3.2\" fill=\"#14213d\" stroke=\"none\"/><text x=\"168\" y=\"24\" text-anchor=\"start\" font-size=\"15\" fill=\"#2457d6\" stroke=\"none\">10 N</text><text x=\"168\" y=\"206\" text-anchor=\"start\" font-size=\"15\" fill=\"#2457d6\" stroke=\"none\">10 N</text></svg>",
+   "options": [
+    "10 N",
+    "10√3 N",
+    "20 N",
+    "0 N"
+   ]
+  },
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "รถวิ่งไปทางตะวันออกด้วยอัตราเร็ว 5 m/s แล้วเลี้ยวไปทางเหนือด้วยอัตราเร็ว 5 m/s เท่าเดิม ความเร็วที่เปลี่ยนไป (Δv = v₂ − v₁) เป็นเท่าใด<svg class=\"fig\" viewBox=\"0 0 330 200\" role=\"img\" aria-label=\"รถวิ่งไปทางตะวันออก 5 เมตรต่อวินาที แล้วเลี้ยวไปทางเหนือ 5 เมตรต่อวินาที\" fill=\"none\" stroke=\"#14213d\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"display:block;width:100%;max-width:356px;height:auto;margin:12px auto\"><line x1=\"60\" y1=\"76\" x2=\"60.0\" y2=\"50.0\" stroke=\"#8a94ab\"/><polygon points=\"60,44 56.1,52.1 63.9,52.1\" fill=\"#8a94ab\" stroke=\"none\"/><line x1=\"44\" y1=\"60\" x2=\"70.0\" y2=\"60.0\" stroke=\"#8a94ab\"/><polygon points=\"76,60 67.9,56.1 67.9,63.9\" fill=\"#8a94ab\" stroke=\"none\"/><text x=\"60\" y=\"39\" text-anchor=\"middle\" font-size=\"13\" fill=\"#8a94ab\" stroke=\"none\">เหนือ</text><text x=\"80\" y=\"65\" text-anchor=\"start\" font-size=\"13\" fill=\"#8a94ab\" stroke=\"none\">ตะวันออก</text><line x1=\"70\" y1=\"160\" x2=\"174.0\" y2=\"160.0\" stroke=\"#2457d6\"/><polygon points=\"180,160 171.9,156.1 171.9,163.9\" fill=\"#2457d6\" stroke=\"none\"/><line x1=\"200\" y1=\"140\" x2=\"200.0\" y2=\"36.0\" stroke=\"#c2410c\"/><polygon points=\"200,30 196.1,38.1 203.9,38.1\" fill=\"#c2410c\" stroke=\"none\"/><path d=\"M180 160Q200 160 200 140\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><text x=\"125\" y=\"184\" text-anchor=\"middle\" font-size=\"15\" fill=\"#2457d6\" stroke=\"none\">ก่อนเลี้ยว 5 m/s</text><text x=\"208\" y=\"90\" text-anchor=\"start\" font-size=\"15\" fill=\"#c2410c\" stroke=\"none\">หลังเลี้ยว 5 m/s</text></svg>",
+   "options": [
+    "0 เพราะอัตราเร็วเท่าเดิม",
+    "5√2 m/s ทิศตะวันออกเฉียงเหนือ",
+    "5√2 m/s ทิศตะวันออกเฉียงใต้",
+    "5√2 m/s ทิศตะวันตกเฉียงเหนือ"
+   ]
+  },
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "กราฟตำแหน่งกับเวลาของวัตถุเป็นเส้นตรงดังรูป ความเร็วของวัตถุ (ความชันของกราฟ) เป็นเท่าใด<svg class=\"fig\" viewBox=\"0 0 360 232\" role=\"img\" aria-label=\"กราฟเส้นตรงของตำแหน่งกับเวลา ผ่านจุด (0, 6) และ (4, 14)\" fill=\"none\" stroke=\"#14213d\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"display:block;width:100%;max-width:389px;height:auto;margin:12px auto\"><text x=\"46\" y=\"195\" text-anchor=\"end\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">0</text><line x1=\"54\" y1=\"133\" x2=\"318\" y2=\"133\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><text x=\"46\" y=\"138\" text-anchor=\"end\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">6</text><line x1=\"54\" y1=\"95\" x2=\"318\" y2=\"95\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><text x=\"46\" y=\"100\" text-anchor=\"end\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">10</text><line x1=\"54\" y1=\"57\" x2=\"318\" y2=\"57\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><text x=\"46\" y=\"62\" text-anchor=\"end\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">14</text><line x1=\"159.60000000000002\" y1=\"190\" x2=\"159.60000000000002\" y2=\"38\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><text x=\"159.60000000000002\" y=\"207\" text-anchor=\"middle\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">2</text><line x1=\"265.20000000000005\" y1=\"190\" x2=\"265.20000000000005\" y2=\"38\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><text x=\"265.20000000000005\" y=\"207\" text-anchor=\"middle\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">4</text><line x1=\"54\" y1=\"190\" x2=\"334.0\" y2=\"190.0\" stroke=\"#14213d\"/><polygon points=\"340,190 331.9,186.1 331.9,193.9\" fill=\"#14213d\" stroke=\"none\"/><line x1=\"54\" y1=\"190\" x2=\"54.0\" y2=\"26.0\" stroke=\"#14213d\"/><polygon points=\"54,20 50.1,28.1 57.9,28.1\" fill=\"#14213d\" stroke=\"none\"/><polyline points=\"54.0,133.0 265.2,57.0\" stroke=\"#2457d6\" stroke-width=\"3\" /><text x=\"62\" y=\"20\" text-anchor=\"start\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">ตำแหน่ง (m)</text><text x=\"330\" y=\"226\" text-anchor=\"end\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">เวลา (s)</text></svg>",
+   "options": [
+    "0.5 m/s",
+    "2 m/s",
+    "3.5 m/s",
+    "8 m/s"
+   ]
+  },
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "วัตถุเคลื่อนที่ในแนวตรงตามกราฟ ในเวลา 6 วินาทีเคลื่อนที่ได้ระยะเท่าใด (พื้นที่ใต้กราฟ)<svg class=\"fig\" viewBox=\"0 0 360 232\" role=\"img\" aria-label=\"กราฟความเร็วกับเวลา เพิ่มเป็นเส้นตรงจาก 2 เป็น 8 เมตรต่อวินาทีใน 6 วินาที\" fill=\"none\" stroke=\"#14213d\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"display:block;width:100%;max-width:389px;height:auto;margin:12px auto\"><text x=\"46\" y=\"195\" text-anchor=\"end\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">0</text><line x1=\"54\" y1=\"156.22222222222223\" x2=\"318\" y2=\"156.22222222222223\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><text x=\"46\" y=\"161.22222222222223\" text-anchor=\"end\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">2</text><line x1=\"54\" y1=\"105.55555555555556\" x2=\"318\" y2=\"105.55555555555556\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><text x=\"46\" y=\"110.55555555555556\" text-anchor=\"end\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">5</text><line x1=\"54\" y1=\"54.888888888888886\" x2=\"318\" y2=\"54.888888888888886\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><text x=\"46\" y=\"59.888888888888886\" text-anchor=\"end\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">8</text><line x1=\"129.42857142857144\" y1=\"190\" x2=\"129.42857142857144\" y2=\"38\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><text x=\"129.42857142857144\" y=\"207\" text-anchor=\"middle\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">2</text><line x1=\"204.85714285714286\" y1=\"190\" x2=\"204.85714285714286\" y2=\"38\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><text x=\"204.85714285714286\" y=\"207\" text-anchor=\"middle\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">4</text><line x1=\"280.2857142857143\" y1=\"190\" x2=\"280.2857142857143\" y2=\"38\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><text x=\"280.2857142857143\" y=\"207\" text-anchor=\"middle\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">6</text><line x1=\"54\" y1=\"190\" x2=\"334.0\" y2=\"190.0\" stroke=\"#14213d\"/><polygon points=\"340,190 331.9,186.1 331.9,193.9\" fill=\"#14213d\" stroke=\"none\"/><line x1=\"54\" y1=\"190\" x2=\"54.0\" y2=\"26.0\" stroke=\"#14213d\"/><polygon points=\"54,20 50.1,28.1 57.9,28.1\" fill=\"#14213d\" stroke=\"none\"/><polyline points=\"54.0,156.2 280.3,54.9\" stroke=\"#2457d6\" stroke-width=\"3\" /><text x=\"62\" y=\"20\" text-anchor=\"start\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">ความเร็ว (m/s)</text><text x=\"330\" y=\"226\" text-anchor=\"end\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">เวลา (s)</text></svg>",
+   "options": [
+    "18 m",
+    "24 m",
+    "48 m",
+    "30 m"
+   ]
+  },
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "วัตถุเริ่มจากหยุดนิ่งและมีความเร่ง a คงตัว ระยะทางเป็นไปตามสมการ s = ½at² เมื่อเขียนกราฟระหว่าง s กับ <b>t²</b> ได้เส้นตรงดังรูป a มีค่าเท่าใด<svg class=\"fig\" viewBox=\"0 0 360 232\" role=\"img\" aria-label=\"กราฟเส้นตรงของ s กับ t กำลังสอง ผ่านจุดกำเนิดและจุด (4, 12)\" fill=\"none\" stroke=\"#14213d\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"display:block;width:100%;max-width:389px;height:auto;margin:12px auto\"><text x=\"46\" y=\"195\" text-anchor=\"end\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">0</text><line x1=\"54\" y1=\"124.85714285714286\" x2=\"318\" y2=\"124.85714285714286\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><text x=\"46\" y=\"129.85714285714286\" text-anchor=\"end\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">6</text><line x1=\"54\" y1=\"59.71428571428572\" x2=\"318\" y2=\"59.71428571428572\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><text x=\"46\" y=\"64.71428571428572\" text-anchor=\"end\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">12</text><line x1=\"159.60000000000002\" y1=\"190\" x2=\"159.60000000000002\" y2=\"38\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><text x=\"159.60000000000002\" y=\"207\" text-anchor=\"middle\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">2</text><line x1=\"265.20000000000005\" y1=\"190\" x2=\"265.20000000000005\" y2=\"38\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><text x=\"265.20000000000005\" y=\"207\" text-anchor=\"middle\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">4</text><line x1=\"54\" y1=\"190\" x2=\"334.0\" y2=\"190.0\" stroke=\"#14213d\"/><polygon points=\"340,190 331.9,186.1 331.9,193.9\" fill=\"#14213d\" stroke=\"none\"/><line x1=\"54\" y1=\"190\" x2=\"54.0\" y2=\"26.0\" stroke=\"#14213d\"/><polygon points=\"54,20 50.1,28.1 57.9,28.1\" fill=\"#14213d\" stroke=\"none\"/><polyline points=\"54.0,190.0 265.2,59.7\" stroke=\"#2457d6\" stroke-width=\"3\" /><text x=\"62\" y=\"20\" text-anchor=\"start\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">s (m)</text><text x=\"330\" y=\"226\" text-anchor=\"end\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">t² (s²)</text></svg>",
+   "options": [
+    "6 m/s²",
+    "3 m/s²",
+    "1.5 m/s²",
+    "24 m/s²"
+   ]
+  }
+ ]
+}
