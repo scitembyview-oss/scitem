@@ -89,7 +89,7 @@ const render = (pdf, dir, q = 78, w = 1400) => {   // the key pages are smaller:
 mkdirSync(join(out, 'p'), { recursive: true });
 for (const f of readdirSync(join(out, 'p'))) rmSync(join(out, 'p', f));
 const tmpS = mkdtempSync(join(tmpdir(), 'sc-s-')), tmpK = mkdtempSync(join(tmpdir(), 'sc-k-'));
-const sp = render(stuPdf, tmpS), kp = keyPdf === '-' ? [] : render(keyPdf, tmpK, 70, 1100);
+const sp = render(stuPdf, tmpS), kp = keyPdf === '-' ? [] : render(keyPdf, tmpK, +process.env.KEY_Q || 70, +process.env.KEY_W || 1100);   // KEY_Q / KEY_W: a long key must stay under Cloudflare's 25 MiB per file
 const ansAll = ansFile ? JSON.parse(readFileSync(ansFile, 'utf8')) : {}, ansQ = ansAll.q || [];
 const kpaged = (ansQ.length && ansQ.every((q) => q.kpage)) || !!kmapArg;   // a tutor sheet laid out its own way: each question says its key page
 if (kp.length && !kpaged && sp.length !== kp.length) throw new Error(`the key has ${kp.length} pages, the student sheet ${sp.length}: they must match page for page`);
