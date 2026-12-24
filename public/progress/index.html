@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ความคืบหน้า วิทย์ ป.5</title>
+<style>
+  :root { --ink: #1F2A44; --mute: #5F6878; --line: #DFE4EA; --ok: #23784A; --no: #B3261E; --bg: #FAFAF7; --done: #1E7A46; --pass: #2B6CB0; --fast: #6B46C1; --fix: #B45309; --some: #4A5568; --none: #8A93A0; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Sukhumvit Set", "Noto Sans Thai", sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 1040px; margin: 0 auto; padding: 16px 16px 60px; }
+  h1 { font-size: 22px; margin: 4px 0 6px; }
+  h2 { font-size: 18px; margin: 26px 0 8px; }
+  p { margin: 4px 0; }
+  .hint { color: var(--mute); font-size: 14px; }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
+  button, input { font: inherit; color: inherit; }
+  button { border: 1px solid #C3CBD6; background: #fff; border-radius: 10px; padding: 8px 14px; min-height: 40px; cursor: pointer; }
+  button.main { background: var(--ink); color: #fff; border-color: var(--ink); }
+  button.on { background: var(--ok); border-color: var(--ok); color: #fff; }
+  button.bad { background: var(--no); border-color: var(--no); color: #fff; }
+  button:focus-visible, summary:focus-visible { outline: 3px solid #8FB8E8; outline-offset: 1px; }
+  input[type=password] { padding: 8px 10px; border: 1px solid #C3CBD6; border-radius: 10px; min-width: 220px; }
+  #who { margin: 0 0 10px; }
+  .plan { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+  .plan h2 { margin: 0 0 6px; }
+  .plan dl { display: grid; grid-template-columns: 92px 1fr; gap: 6px 12px; margin: 8px 0; }
+  .plan dt { color: var(--mute); }
+  .plan dd { margin: 0; }
+  .plan a { color: #1D5FA8; }
+  .q { display: inline-block; border: 2px solid var(--ink); border-radius: 999px; padding: 0 9px; margin: 2px 3px 2px 0; font-weight: 600; font-size: 14px; }
+  .counts { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 14px 0 0; }
+  .st { display: inline-block; border-radius: 6px; padding: 1px 9px; color: #fff; font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .st.done { background: var(--done); } .st.pass { background: var(--pass); } .st.fast { background: var(--fast); } .st.fix { background: var(--fix); } .st.some { background: var(--some); }
+  .st.none { background: none; color: var(--mute); border: 1px solid var(--none); }
+  details.sk { background: #fff; border: 1px solid var(--line); border-radius: 12px; margin: 6px 0; }
+  details.sk > summary { list-style: none; cursor: pointer; padding: 9px 12px; display: grid; grid-template-columns: 34px minmax(150px, 1.1fr) 128px 142px minmax(150px, 1.2fr); gap: 4px 10px; align-items: center; }
+  summary::-webkit-details-marker { display: none; }
+  .code { font-weight: 700; color: var(--mute); }
+  .dots { display: flex; gap: 3px; align-items: center; }
+  .dots i { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--no); }
+  .dots i.y { background: var(--ok); border-color: var(--ok); }
+  .dots i.h { border-radius: 2px; }
+  .need { font-size: 14px; color: var(--mute); }
+  .more { border-top: 1px solid var(--line); padding: 10px 12px 12px; }
+  .more .bar { margin: 6px 0; }
+  .more .lab { min-width: 78px; color: var(--mute); font-size: 14px; }
+  .more button.i { min-width: 48px; padding: 6px 8px; }
+  .err { color: var(--no); }
+  @media (max-width: 760px) { details.sk > summary { grid-template-columns: 30px 1fr auto; } .dots, .need { grid-column: 2 / -1; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>ความคืบหน้า วิทย์ ป.5 เทอม 2</h1>
+  <div class="bar" id="login" hidden>
+    <input type="password" id="pw" placeholder="รหัส Firebase ของ teacher@scitem.net" autocomplete="current-password">
+    <button class="main" id="go">เข้าดู</button>
+    <span class="hint">รหัสเดียวกับหน้าผลที่น้องทำเอง ใส่ครั้งเดียวต่อเครื่อง</span>
+  </div>
+  <p id="msg" class="hint"></p>
+  <div id="app" hidden>
+    <div id="who"></div>
+    <section class="plan" id="plan"></section>
+    <div class="bar">
+      <button id="ref">โหลดผลใหม่</button>
+      <button id="copyT">คัดลอกสรุปของครู</button>
+      <button id="copyP">คัดลอกข้อความถึงผู้ปกครอง</button>
+      <span class="hint" id="stamp"></span>
+    </div>
+    <div class="counts" id="counts"></div>
+    <div id="list"></div>
+    <p class="hint">จุดคือ 10 ข้อล่าสุดที่ตอบครั้งแรก: เขียวทึบ = ถูก, วงแดง = ผิด, สี่เหลี่ยม = ข้อยาก แตะที่ทักษะเพื่อบันทึกการบ้านและติ๊กผลของครู</p>
+  </div>
+</main>
+<script src="map.js"></script>
+<script src="rules.js"></script>
+<script>
+/* Mastery page. Reads live/<cls>pr (self practice) + live/<cls> + back/<cls> (class) of the rooms in map.js, judges each skill with rules.js.
+   Teacher's own marks: live/goprog1/p5 = {names: [..], shift, t: {skill: {ex, re, hw: {A1: {ok, at}}}}}. No student name in this file. */
+var FB = { key: "AIzaSyClZhItG5C3aaz413ToeXPDKzh6Aw5y9CU", db: "https://scitem-live-default-rtdb.asia-southeast1.firebasedatabase.app" }; // = FIREBASE in src/data/catalog.ts
+var EMAIL = "teacher@scitem.net", AKEY = "goresults-auth", AUTH = null, RAW = {}, ME = { names: [], shift: 0, t: {} }, OPEN = {}, ST = {}, NAMES = {};
+var SK = [["Light", "L1", "แสงเดินทางเป็นเส้นตรง และเงา"], ["Light", "L2", "การสะท้อน"], ["Light", "L3", "การมองเห็น และวัสดุโปร่งใส ทึบแสง"], ["Light", "L4", "การหักเห"], ["Light", "L5", "แสงเป็นไฟฟ้า (โซลาร์เซลล์)"], ["Light", "L6", "แสงขาวและสี 7 สี"],
+  ["Sound", "S1", "เสียงเกิดจากการสั่น"], ["Sound", "S2", "เสียงเดินทางผ่านตัวกลาง"], ["Sound", "S3", "เสียงสูงต่ำ"], ["Sound", "S4", "เสียงดังค่อย"], ["Sound", "S5", "อันตรายจากเสียงดัง"],
+  ["Forces", "F1", "ผลของแรง"], ["Forces", "F2", "แรงโน้มถ่วงและการตก"], ["Forces", "F3", "รวมแรงสองแรง"], ["Forces", "F4", "แรงเสียดทาน"], ["Forces", "F5", "ความดันอากาศ"], ["Forces", "F6", "ความดันของเหลว"], ["Forces", "F7", "แรงลอยตัว ลอยและจม"],
+  ["รวม", "X1", "ทักษะนักวิทย์ (ทดลองยุติธรรม อ่านกราฟ)"], ["รวม", "X2", "คำศัพท์และการสะกด"]];
+var LABEL = { done: "ผ่านจริง", pass: "ผ่านรอบแรก", fast: "ทางด่วน", fix: "กำลังซ่อม", some: "รอผลเพิ่ม", none: "ยังไม่เคยวัด" };
+var START = Date.UTC(2026, 11, 28, 12), WEEK = 7 * 864e5;   // Mon 28 Dec 2026 19:00 Bangkok
+var CHECK = "/check-go/", PLAN = [
+  { re: "", check: "Check Light A และ Check Light B", teach: ["L2"], room: ["/light-m5-go/", "Light Mission 5 ด่าน 1"], hw: ["L1", "L2", "L3", "L6"], sheet: "Homework Light" },
+  { re: "Re-check Light 1", teach: ["L4", "L5"], room: ["/light-m5-go/", "Light Mission 5 ด่าน 2 และ 3"], hw: ["L4", "L5"], sheet: "Homework Light" },
+  { re: "Re-check Light 2", check: "Check Sound", teach: ["S1", "S2"], room: ["/sound-go/", "Sound ด่าน 1 และ 2"], hw: ["S1", "S2"], sheet: "Homework Sound" },
+  { re: "Re-check Sound 1", teach: ["S3", "S4", "S5"], room: ["/sound-go/", "Sound ด่าน 3 ถึง 5"], hw: ["S3", "S4", "S5"], sheet: "Homework Sound" },
+  { re: "Re-check Sound 2", check: "Check Forces A", teach: ["F1", "F2", "F3"], room: ["/forces-go/", "Forces ด่าน 1 ถึง 3"], hw: ["F1", "F2", "F3"], sheet: "Homework Forces" },
+  { re: "Re-check Forces 1", check: "Check Forces B", teach: ["F4", "F5"], room: ["/forces-go/", "Forces ด่าน 4 และ 5"], hw: ["F4", "F5"], sheet: "Homework Forces" },
+  { re: "Re-check Forces 2", teach: ["F6", "F7", "X2"], room: ["/forces-go/", "Forces ด่าน 6 ถึง 8"], hw: ["F6", "F7"], sheet: "Homework Forces" },
+  { re: "Re-check Forces 3", teach: [], text: "Final Mock บนมือถือ", room: ["/sci-final-go/", "Science Final Mock"], hw: [], hwText: "Science Final Mock (กระดาษ)" },
+  { re: "", teach: [], text: "ซ่อมเฉพาะทักษะที่ยังไม่ผ่าน", weak: true, hw: [] }, { re: "", teach: [], text: "คาบเผื่อ หรือทบทวนก่อนสอบ", weak: true, hw: [] }];
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+function post(url, body, form) {
+  return fetch(url, { method: "POST", headers: { "Content-Type": form ? "application/x-www-form-urlencoded" : "application/json" }, body: form ? body : JSON.stringify(body) })
+    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error((j.error && j.error.message) || "HTTP " + r.status); return j; }); });
+}
+function authSet(a) { AUTH = { id: a.idToken || a.id_token, rt: a.refreshToken || a.refresh_token, exp: Date.now() + 1000 * (+(a.expiresIn || a.expires_in) || 3600) }; try { localStorage.setItem(AKEY, AUTH.rt); } catch (e) {} return AUTH.id; }
+function token() {
+  if (AUTH && AUTH.exp > Date.now() + 120000) return Promise.resolve(AUTH.id);
+  var rt = AUTH ? AUTH.rt : null; if (!rt) try { rt = localStorage.getItem(AKEY); } catch (e) {}
+  if (!rt) return Promise.reject(new Error("login"));
+  return post("https://securetoken.googleapis.com/v1/token?key=" + FB.key, "grant_type=refresh_token&refresh_token=" + encodeURIComponent(rt), true).then(authSet);
+}
+function get(t, path) { return fetch(FB.db + "/" + path + ".json?auth=" + encodeURIComponent(t)).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }); }
+function login() {
+  var pw = $("pw").value.trim(); if (!pw) return; $("msg").textContent = "กำลังเข้า…";
+  post("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + FB.key, { email: EMAIL, password: pw, returnSecureToken: true })
+    .then(authSet).then(function () { $("login").hidden = true; load(); }).catch(function (e) { $("msg").innerHTML = '<span class="err">เข้าไม่ได้ (' + esc(e.message) + ') ลองใหม่</span>'; });
+}
+var saving = 0;
+function load(quiet) {
+  if (saving) return; if (!quiet) $("msg").textContent = "กำลังโหลด…";
+  token().then(function (t) {
+    var jobs = [get(t, "live/goprog1/p5").then(function (j) { if (saving) return; j = j || {}; ME = { names: j.names || [], shift: j.shift || 0, t: j.t || {} }; })];
+    Object.keys(SKILL_MAP).forEach(function (c) { RAW[c] = RAW[c] || {}; ["live/" + c + "pr", "live/" + c, "back/" + c].forEach(function (p, i) { jobs.push(get(t, p).then(function (j) { RAW[c][["pr", "live", "back"][i]] = j || {}; })); }); });
+    return Promise.all(jobs);
+  }).then(function () { $("msg").textContent = ""; $("app").hidden = false; $("stamp").textContent = "โหลดเมื่อ " + new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" }); draw(); })
+    .catch(function (e) {
+      if (e.message === "login" || /TOKEN|401|403/.test(e.message)) { try { localStorage.removeItem(AKEY); } catch (x) {} AUTH = null; $("login").hidden = false; $("app").hidden = true; $("msg").textContent = ""; return; }
+      $("msg").innerHTML = '<span class="err">โหลดไม่ได้ (' + esc(e.message) + ') กดโหลดใหม่</span>';
+    });
+}
+function save(path, v) {   // path under live/goprog1/p5
+  saving++; token().then(function (t) { return fetch(FB.db + "/live/goprog1/p5/" + path + ".json?auth=" + encodeURIComponent(t), { method: "PUT", body: JSON.stringify(v) }); })
+    .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); $("msg").textContent = ""; }).catch(function (e) { $("msg").innerHTML = '<span class="err">บันทึกไม่สำเร็จ (' + esc(e.message) + ') ลองกดอีกครั้ง</span>'; }).then(function () { saving--; });
+}
+function nm(s) { return String(s || "No name").trim(); }
+/* first answer to every card, for the chosen names */
+function collect() {
+  var by = {}, seen = {}; NAMES = {};
+  function add(c, id, r) { var m = SKILL_MAP[c][id]; if (!m) return; var k = c + "/" + id; if (seen[k] && seen[k].at <= r.at) return; seen[k] = { s: m[0], lv: m[1], kind: m[2] || "", at: r.at, ok: r.ok }; }
+  Object.keys(SKILL_MAP).forEach(function (c) {
+    var d = RAW[c] || {}, pr = d.pr || {}, lv = d.live || {}, bk = d.back || {};
+    Object.keys(pr).forEach(function (u) { var x = pr[u]; if (!x || !x.a) return; var n = nm(x.n); NAMES[n] = Math.max(NAMES[n] || 0, x.at || 0); if (ME.names.indexOf(n) < 0) return;
+      Object.keys(x.a).forEach(function (k) { var r = x.a[k]; if (r && r.t === 1) add(c, r.L + "-" + r.k, { at: r.at, ok: !!r.ok }); }); });
+    Object.keys(lv).forEach(function (u) { var x = lv[u]; if (!x || !x.a) return; var n = nm(x.n); NAMES[n] = Math.max(NAMES[n] || 0, x.at || 0); if (ME.names.indexOf(n) < 0) return; var mk = (bk[u] || {}).mark || {}, fx = (bk[u] || {}).fix || {};
+      Object.keys(x.a).forEach(function (id) { var r = x.a[id], m = mk[id]; if (!r) return; var marked = m && m.for === r.at, right = !!(r.ok || (marked && m.ok) || fx[id]), tries = r.tries || 1;
+        if (!right && !marked && !r.auto && tries < 2) return;   // sent, but nobody has marked it yet
+        add(c, id, { at: r.at || 0, ok: !!fx[id] || (right && tries < 2) }); }); });
+  });
+  Object.keys(seen).forEach(function (k) { var r = seen[k]; (by[r.s] = by[r.s] || []).push(r); });
+  SK.forEach(function (s) { var hw = (ME.t[s[1]] || {}).hw || {}; Object.keys(hw).forEach(function (q) { if (hw[q]) (by[s[1]] = by[s[1]] || []).push({ at: hw[q].at, ok: !!hw[q].ok, lv: q[0] === "B" ? 3 : 1, kind: "hw" }); }); });
+  return by;
+}
+function planNow() {   // the class of today, or the next one
+  var today = RULES.day(Date.now()), w = 0; while (RULES.day(START + w * WEEK) < today) w++;
+  var i = Math.max(0, Math.min(PLAN.length - 1, w - ME.shift)); return { i: i, p: PLAN[i], at: START + w * WEEK };
+}
+function name(s) { return SK.filter(function (x) { return x[1] === s; })[0][2]; }
+function hwList() {
+  var c = planNow(), sk = c.p.hw; if (c.p.weak) sk = SK.map(function (s) { return s[1]; }).filter(function (s) { return /^[LSF]/.test(s) && !/pass|done/.test(ST[s].st); }).slice(0, 4);
+  var early = []; PLAN.slice(0, c.i).forEach(function (p) { early = early.concat(p.hw); });
+  return sk.length ? RULES.homework(sk, early, ST, ME.t) : [];
+}
+function hwText(list) { var g = {}, o = []; list.forEach(function (h) { if (!g[h.s]) { g[h.s] = []; o.push(h.s); } g[h.s].push(h.q); }); return o.map(function (s) { return [s, g[s].sort()]; }); }
+function draw() {
+  if (!ME.names.length) collect();
+  var by = collect(); SK.forEach(function (s) { ST[s[1]] = RULES.judge(by[s[1]] || [], ME.t[s[1]]); });
+  var ns = Object.keys(NAMES).sort(function (a, b) { return NAMES[b] - NAMES[a]; }); ME.names.forEach(function (n) { if (ns.indexOf(n) < 0) ns.push(n); });
+  $("who").innerHTML = '<details ' + (ME.names.length && !OPEN.who ? "" : "open") + ' data-id="who"><summary class="hint" style="cursor:pointer">' + (ME.names.length ? "ดูผลของ: " + esc(ME.names.join(", ")) + " (แตะเพื่อเปลี่ยน)" : "เลือกชื่อที่น้องใช้ในมือถือ เลือกได้หลายชื่อถ้าน้องเคยพิมพ์ไม่เหมือนกัน") + '</summary><div class="bar">' +
+    (ns.length ? ns.map(function (n) { return '<button data-n="' + esc(n) + '" class="' + (ME.names.indexOf(n) >= 0 ? "on" : "") + '">' + esc(n) + '</button>'; }).join("") : '<span class="hint">ยังไม่มีชื่อในระบบ ให้น้องเปิด scitem.net/check-go/ แล้วตอบ 1 ข้อก่อน</span>') + '</div></details>';
+  var c = planNow(), p = c.p, hw = hwText(hwList());
+  $("plan").innerHTML = '<h2>คาบ' + new Date(c.at).toLocaleDateString("th-TH", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Bangkok" }) + '</h2><dl>' +
+    (p.re ? '<dt>ต้นคาบ</dt><dd><a href="' + CHECK + '">Quick Check</a> ด่าน ' + p.re + ' (5 ข้อ 5 นาที)</dd>' : "") +
+    (p.check ? '<dt>เช็คก่อนสอน</dt><dd><a href="' + CHECK + '">Quick Check</a> ด่าน ' + p.check + '</dd>' : "") +
+    '<dt>สอน</dt><dd>' + (p.text || p.teach.map(function (s) { return s + " " + name(s) + (ST[s].st === "fast" ? " (ทางด่วน: ข้ามไปข้อบอส)" : /pass|done/.test(ST[s].st) ? " (ผ่านแล้ว: ข้ามได้)" : ""); }).join(", ")) + (p.room ? ' · <a href="' + p.room[0] + '">' + p.room[1] + '</a>' : "") + '</dd>' +
+    '<dt>การบ้าน</dt><dd>' + (hw.length ? (p.sheet || "ใบการบ้านเมนู") + " วงข้อเหล่านี้: " + hw.map(function (x) { return "<br><b>" + x[0] + "</b> " + x[1].map(function (q) { return '<span class="q">' + q + '</span>'; }).join(""); }).join("") : esc(p.hwText || "ตามผล")) + '</dd></dl>' +
+    '<div class="bar"><button id="sh1">น้องขาดคาบ เลื่อนแผน 1 สัปดาห์</button>' + (ME.shift ? '<button id="sh0">ยกเลิกเลื่อน</button><span class="hint">เลื่อนไปแล้ว ' + ME.shift + ' สัปดาห์</span>' : "") + '</div>';
+  var cnt = {}; SK.forEach(function (s) { var k = ST[s[1]].st; cnt[k] = (cnt[k] || 0) + 1; });
+  $("counts").innerHTML = Object.keys(LABEL).map(function (k) { return '<span><span class="st ' + k + '">' + LABEL[k] + '</span> ' + (cnt[k] || 0) + '</span>'; }).join("");
+  var g = "", h = ""; SK.forEach(function (s) {
+    var id = s[1], r = ST[id], t = ME.t[id] || {}, hwk = t.hw || {}; if (s[0] !== g) { g = s[0]; h += "<h2>" + g + "</h2>"; }
+    h += '<details class="sk" data-id="' + id + '"' + (OPEN[id] ? " open" : "") + '><summary><span class="code">' + id + '</span><span>' + s[2] + '</span><span><span class="st ' + r.st + '">' + LABEL[r.st] + '</span></span><span class="dots" title="10 ข้อล่าสุด">' +
+      r.last.map(function (x) { return '<i class="' + (x.ok ? "y" : "") + (x.lv === 3 ? " h" : "") + '"></i>'; }).join("") + (r.last.length ? '<span class="need">&nbsp;' + r.ok10 + "/" + r.last.length + '</span>' : "") + '</span><span class="need">' + r.need + '</span></summary><div class="more">' +
+      (id[0] !== "X" ? '<div class="bar"><span class="lab">การบ้าน</span>' + ["A1", "A2", "A3", "B1", "B2", "B3"].map(function (q) { var v = hwk[q]; return '<button class="i ' + (v ? (v.ok ? "on" : "bad") : "") + '" data-hw="' + id + "/" + q + '">' + q + (v ? (v.ok ? " ✓" : " ✗") : "") + '</button>'; }).join("") + '<span class="hint">แตะ 1 ครั้ง = ถูก, 2 ครั้ง = ผิด, 3 ครั้ง = ลบ</span></div>' : "") +
+      '<div class="bar"><span class="lab">ครูติ๊ก</span><button data-t="' + id + '/ex" class="' + (t.ex ? "on" : "") + '">อธิบายเองได้</button><button data-t="' + id + '/re" class="' + (t.re ? "on" : "") + '">เช็คซ้ำผ่าน (ถามปากเปล่า)</button>' + (r.re && !t.re ? '<span class="hint">เช็คซ้ำในมือถือผ่านแล้ว</span>' : "") + '</div></div></details>';
+  });
+  $("list").innerHTML = h;
+  document.querySelectorAll("details[data-id]").forEach(function (d) { d.ontoggle = function () { OPEN[d.getAttribute("data-id")] = d.open; }; });
+}
+document.addEventListener("click", function (e) {
+  var b = e.target.closest("button"); if (!b) return; var a;
+  if ((a = b.getAttribute("data-n")) !== null) { var i = ME.names.indexOf(a); OPEN.who = true; if (i < 0) ME.names.push(a); else ME.names.splice(i, 1); save("names", ME.names); draw(); }
+  else if ((a = b.getAttribute("data-hw"))) { a = a.split("/"); var t = ME.t[a[0]] = ME.t[a[0]] || {}, w = t.hw = t.hw || {}, v = w[a[1]]; if (!v) w[a[1]] = { ok: 1, at: Date.now() }; else if (v.ok) v.ok = 0; else delete w[a[1]]; save("t/" + a[0] + "/hw/" + a[1], w[a[1]] || null); draw(); }
+  else if ((a = b.getAttribute("data-t"))) { a = a.split("/"); var x = ME.t[a[0]] = ME.t[a[0]] || {}; if (x[a[1]]) delete x[a[1]]; else x[a[1]] = Date.now(); save("t/" + a[0] + "/" + a[1], x[a[1]] || null); draw(); }
+  else if (b.id === "sh1" || b.id === "sh0") { ME.shift = b.id === "sh1" ? ME.shift + 1 : Math.max(0, ME.shift - 1); save("shift", ME.shift); draw(); }
+});
+function group(ks) { return SK.filter(function (s) { return ks.indexOf(ST[s[1]].st) >= 0; }); }
+function sumT() {
+  var c = planNow(), o = ["สรุปความคืบหน้า วิทย์ ป.5 (" + new Date().toLocaleDateString("th-TH", { day: "numeric", month: "short" }) + ")"];
+  Object.keys(LABEL).forEach(function (k) { var l = group([k]); if (l.length) o.push(LABEL[k] + " " + l.length + ": " + l.map(function (s) { return s[1] + " " + s[2]; }).join(", ")); });
+  var hw = hwText(hwList()); o.push("การบ้าน: " + (hw.length ? hw.map(function (x) { return x[0] + " " + x[1].join(" "); }).join(" / ") : c.p.hwText || "ตามผล")); return o.join("\n");
+}
+function sumP() {
+  var th = function (l) { return l.map(function (s) { return s[2]; }).join(", "); }, good = group(["done", "pass", "fast"]), fix = group(["fix"]), c = planNow(), hw = hwText(hwList());
+  return ["สวัสดีค่ะ วิวขอสรุปวิทยาศาสตร์ช่วงนี้นะคะ " + (good.length ? "ตอนนี้น้องทำได้ดีแล้วเรื่อง " + th(good) + "ค่ะ" : "ตอนนี้กำลังเก็บผลเช็คความเข้าใจทีละเรื่องอยู่ค่ะ"),
+    fix.length ? "เรื่องที่กำลังฝึกเพิ่มคือ " + th(fix) + "ค่ะ วิวจะให้ทำข้อใหม่จนมั่นใจ แล้วเช็คซ้ำในคาบถัดไปนะคะ" : "ยังไม่มีเรื่องที่ต้องซ่อมเป็นพิเศษค่ะ",
+    hw.length ? "การบ้านรอบนี้อยู่ใน " + (c.p.sheet || "ใบการบ้าน") + " เฉพาะข้อที่วิววงไว้นะคะ ทำเสร็จแล้วถ่ายรูปส่งให้วิวตรวจได้เลยค่ะ" : "การบ้านรอบนี้วิวจะส่งให้หลังคาบนะคะ"].join("\n\n");
+}
+function copy(b, s) { var o = b.textContent, done = function (m) { b.textContent = m; setTimeout(function () { b.textContent = o; }, 1800); }; navigator.clipboard.writeText(s).then(function () { done("คัดลอกแล้ว"); }, function () { window.getSelection().removeAllRanges(); var p = document.createElement("textarea"); p.value = s; p.style.cssText = "width:100%;height:200px"; $("msg").replaceChildren(p); p.select(); done("เลือกข้อความด้านบนแล้วคัดลอก"); }); }
+$("copyT").onclick = function () { copy(this, sumT()); }; $("copyP").onclick = function () { copy(this, sumP()); };
+$("ref").onclick = function () { load(); }; $("go").onclick = login; $("pw").onkeydown = function (e) { if (e.key === "Enter") login(); };
+setInterval(function () { if (!$("app").hidden && document.visibilityState === "visible") load(true); }, 20000);
+load();
+</script>
+</body>
+</html>
