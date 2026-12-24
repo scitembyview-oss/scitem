@@ -129,6 +129,8 @@ body.hbOpen #work,body.hbOpen #fWork{visibility:hidden}
 .coin{display:inline-block;width:1em;height:1em;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe58a,#f5b301 60%,#c98a00);box-shadow:inset 0 0 0 1.5px #b07800;vertical-align:-.12em}
 #coins{display:none;align-items:center;gap:6px;font:700 20px var(--display);background:#fff8e1;border:2px solid #f5b301;border-radius:22px;padding:2px 12px 2px 8px;color:#3b2a00;position:relative;min-height:40px}
 body.game #coins{display:inline-flex}body.game.show:not(.pulling) #coins{display:none}
+#goalT{position:absolute;left:0;right:0;bottom:3px;text-align:center;font:600 10.5px/1.2 var(--display);color:#8a5a00;white-space:nowrap}#goalT:empty{display:none}
+#coins:has(#goalT:not(:empty)){min-width:88px;justify-content:center;padding:0 8px 14px;line-height:1.2}   /* the goal sits under the count, so the bar stays one row */
 #coins .fire{display:none;color:#c2410c;font-size:15px;align-items:center;gap:2px}#coins .fire.on{display:inline-flex}
 #coins .fire svg{width:18px;height:18px;fill:#ea580c;stroke:none}
 #coins.shake{animation:shake .45s}
@@ -316,7 +318,7 @@ body.teacher #bar h1::after{content:" · จอครู (ซ่อน)";color:v
 <div id="app" hidden>
   <div id="bar">
     <h1 id="title"></h1><span id="who"></span>
-    <button type="button" id="coins" title="คะแนนของฉัน"><span class="coin"></span><span id="coinN">10</span><span class="fire" id="fire"><svg viewBox="0 0 24 24"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-4-1-6 1-9.5Z"/></svg><span id="fireN"></span></span></button>
+    <button type="button" id="coins" title="คะแนนของฉัน"><span class="coin"></span><span id="coinN">10</span><span id="goalT"></span><span class="fire" id="fire"><svg viewBox="0 0 24 24"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-4-1-6 1-9.5Z"/></svg><span id="fireN"></span></span></button>
     <span id="timer" role="timer" aria-live="off"></span>
     <select id="stu" hidden aria-label="นักเรียน"></select>
     <span class="sp"></span>
@@ -857,6 +859,13 @@ function gameStatus(card,d,b){
   if(EXAM&&!sent&&!late)go.innerHTML=icon("send")+"ส่งคำตอบ (ส่งได้ครั้งเดียว)";
 }
 const BOSSX=q=>QINFO[q]&&QINFO[q].boss?2:1;
+// coin goals (View 2026-12-24): bronze / silver / gold = 40 / 60 / 80 % of the most coins the main drill questions can give
+// (start 10 + top bet on each, boss x2, +1 a question from the third right in a row; a twin such as "A2b" is not counted)
+const GOALS=(()=>{if(!GAME||typeof EXAM!=="undefined"&&EXAM||typeof QUEST!=="undefined"&&QUEST)return null;
+  const m=QORDER.filter(id=>QINFO[id].sec==="D"&&!/\d[a-z]$/.test(id));if(m.length<5)return null;
+  const max=10+m.reduce((t,id)=>t+Math.max(...(QINFO[id].bets||[3]))*BOSSX(id),0)+Math.max(0,m.length-2),r=p=>Math.round(max*p/5)*5;
+  return [["ทองแดง",r(.4)],["เงิน",r(.6)],["ทอง",r(.8)]];})();
+const goalText=c=>{if(!GOALS)return"";const g=GOALS.find(x=>c<x[1]);return g?"เป้า"+g[0]+" "+g[1]:"ถึงทองแล้ว";};
 let COINS=10,STREAK=0,lastRevA=-1;
 function score(quiet){
   if(EXAM)return examScore(quiet);
@@ -871,7 +880,7 @@ function score(quiet){
   const RG=new Set(GAME.regrade||[]);
   for(const [id,f] of list){const x=f.bet*BOSSX(id);if(f.ok||RG.has(id)){s++;f.gain=x+(s>=3?1:0);}else{s=0;f.gain=-x;}c=GAME.neg?c+f.gain:Math.max(0,c+f.gain);}
   const was=COINS;COINS=c;STREAK=s;if(fresh)save(K.ans,MYANS);
-  $("coinN").textContent=c;$("fire").classList.toggle("on",s>=3);$("fireN").textContent=s>=3?s:"";
+  $("coinN").textContent=c;$("goalT").textContent=goalText(c);$("fire").classList.toggle("on",s>=3);$("fireN").textContent=s>=3?s:"";
   if(fresh&&!quiet){const f=MYANS[fresh].first;popCoins(f.gain,f.ok);if(f.ok)confetti(BOSSX(fresh)>1);ansStatus();}
   if(fresh||was!==c)livePatch({sc:c});
   // set A opened by the teacher, or set B all marked: the summary comes up once
@@ -924,7 +933,7 @@ function openSum(){
   if(EXAM)return examSum();
   const res=id=>{const d=MYANS[id],b=BACK[id];return d&&d.k&&b&&b.for===d.k?!!b.ok:null;};
   const dr=QORDER.filter(id=>secOf(id)==="D"),ok=dr.filter(id=>MYANS[id]&&MYANS[id].first&&MYANS[id].first.ok).length;
-  $("sumIn").innerHTML=sumHtml(abRows(res),ME.name,COINS,`<span>ลุยโจทย์ถูกรอบแรก ${ok}/${dr.length}</span>`);
+  $("sumIn").innerHTML=sumHtml(abRows(res),ME.name,COINS,`<span>ลุยโจทย์ถูกรอบแรก ${ok}/${dr.length}</span>`+(GOALS?`<br><span>เป้า ${GOALS.map(g=>g[0]+" "+g[1]).join(" · ")}</span>`:""));
   $("sumBox").hidden=false;
 }
 $("sumBox").onclick=e=>{if(e.target===$("sumBox")||e.target.closest("[data-x]"))$("sumBox").hidden=true;
