@@ -27,6 +27,33 @@ const share = [
       <p class="msg" id="loginMsg" hidden></p>
     </form>
 
+    <nav class="tabs" id="tabs" aria-label="มุมมอง" hidden>
+      <button type="button" data-tab="list" aria-pressed="true">ผลที่ส่งมา</button>
+      <button type="button" data-tab="goals" aria-pressed="false">เป้าหมายรายคน</button>
+    </nav>
+
+    <section class="card" id="goals" hidden>
+      <p class="msg" id="gMsg" role="status" hidden></p>
+      <div id="gPick"></div>
+      <div id="gBody"></div>
+      <details class="paste" id="gManage">
+        <summary>จัดการรายชื่อ และไฟล์สำรอง</summary>
+        <p class="hint">ถ้าน้องพิมพ์ชื่อไม่เหมือนเดิม เลือก "คนเดียวกับ" เพื่อรวมผล ชื่อที่ใช้ลองระบบเลือก "ซ่อน"</p>
+        <div id="gNames"></div>
+        <form class="row" id="gAdd">
+          <input id="gNew" type="text" maxlength="30" placeholder="เพิ่มน้องที่ยังไม่ส่งผล" aria-label="ชื่อน้องที่จะเพิ่ม" required />
+          <button type="submit" class="ghost">เพิ่ม</button>
+        </form>
+        <p class="hint">เป้าที่แก้ บันทึก และรายชื่อเก็บในเบราว์เซอร์เครื่องนี้เท่านั้น ถ้าจะเปิดบนเครื่องอื่น ส่งออกแล้วนำเข้าที่เครื่องนั้น ไฟล์ถูกล็อกด้วยรหัสผ่านครู</p>
+        <div class="row">
+          <button type="button" class="ghost" id="gExport">ส่งออกไฟล์สำรอง</button>
+          <button type="button" class="ghost" id="gImport">นำเข้าไฟล์สำรอง</button>
+          <input type="file" id="gFile" accept=".json,application/json" hidden />
+        </div>
+      </details>
+    </section>
+    <div id="gSheet" hidden></div>
+
     <section class="card" id="list" hidden>
       <div class="bar">
         <h2>ผลที่นักเรียนส่งมา</h2>
@@ -66,6 +93,8 @@ const share = [
   import { MATH_QUIZ, decodeLF, mathScore, mathReport, type MathKeys } from '../lib/math-level';
   import { checks, type Question } from '../data/checks';
   import { SHEET_URL, CLASS_SHEET_URL } from '../data/catalog';
+  import { STAGES, PACKS, people, groupHtml, personHtml, repairHtml, namesHtml, setName, mergeState, nameKey, autoTarget, pct, type Result, type Saved } from '../lib/goals';
+  import { openStore, type Store } from '../lib/goals-store';
 
   type Q = { label: string; kind: 'num' | 'mc'; answers?: string[]; answer?: number; solution: string;
     topic?: string; skill?: string; level?: string; traps?: string[] };
@@ -155,9 +184,12 @@ const share = [
       if (($('keep') as HTMLInputElement).checked) localStorage.setItem(STORE, pass);
     } catch {}
     $('login').hidden = true;
-    $('list').hidden = false;
-    $('tools').hidden = false;
+    $('tabs').hidden = false;
+    setTab('list');
     load();
+    store = await openStore(pass);
+    if (store.lost) goalMsg('เปิดเป้าและบันทึกเดิมในเครื่องนี้ไม่ได้ เพราะบันทึกไว้ด้วยรหัสผ่านอื่น ข้อมูลเดิมยังเก็บแยกไว้ในเครื่อง');
+    drawGoals();
   }
 
   type Row = { quiz: string; name: string; at: number; answers: string[]; secs: number[]; code?: boolean };
@@ -215,7 +247,137 @@ const share = [
         `<li><button type="button" data-i="${i}"><b>${esc(r.name)}</b><span>${when(r.at)}${r.code ? ' · จากรหัส' : ''}</span><em>${score(r)}/${n}</em></button></li>`).join('')}</ul>${keys![quiz].topics ? `<button type="button" class="sumbtn" data-sum="${esc(quiz)}">สรุปรายหัวข้อ รายคน</button>` : ''}`;
     }).join('');
     $('rows').innerHTML = html || '<p class="hint">ยังไม่มีใครส่ง</p>';
+    drawGoals();
   }
+
+  // ---------- เป้าหมายรายคน: calculations and HTML in lib/goals.ts, this browser's targets and notes in lib/goals-store.ts
+  let store: Store | null = null;
+  let tab: 'list' | 'goals' = 'list';
+  let who = ''; // open student (key), '' = whole group
+  const online: Record<string, boolean> = {};
+
+  function setTab(t: typeof tab) {
+    tab = t;
+    $('detail').hidden = true;
+    $('goals').hidden = t !== 'goals';
+    $('list').hidden = $('tools').hidden = t !== 'list';
+    $('tabs').querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === t)));
+  }
+
+  function goalMsg(text: string) {
+    $('gMsg').textContent = text;
+    $('gMsg').hidden = !text;
+  }
+
+  const results = (): Result[] => all.map((r, i) => ({ r, i })).filter(({ r }) => keys![r.quiz] && STAGES.some((s) => s.quiz === r.quiz)).map(({ r, i }) => ({
+    quiz: r.quiz, name: r.name, at: r.at, i, secs: r.secs.reduce((a, b) => a + (b || 0), 0),
+    items: keys![r.quiz].questions.map((q, k) => ({ topic: q.topic ?? '', skill: q.skill ?? q.label, ok: grade(q, r.answers[k] ?? ''), blank: !(r.answers[k] ?? '').replace(/\|/g, '') })),
+  }));
+
+  function drawGoals() {
+    if (!keys || !store) return;
+    const rs = results(), ps = people(rs, store.state);
+    const p = ps.find((x) => x.key === who);
+    if (!p) who = '';
+    $('gPick').innerHTML = `<div class="pick">${[{ key: '', name: 'ทั้งกลุ่ม' }, ...ps].map((x) => `<button type="button" data-p="${esc(x.key)}" aria-pressed="${x.key === who}">${esc(x.name)}</button>`).join('')}</div>`;
+    $('gBody').innerHTML = p ? personHtml(p, store.state.people[p.key], online) : groupHtml(ps);
+    $('gNames').innerHTML = namesHtml(rs, store.state);
+  }
+
+  async function saveGoals() {
+    const ok = await store!.save();
+    if (!ok) goalMsg('เบราว์เซอร์นี้ไม่ยอมให้เก็บข้อมูล (อาจเปิดแบบส่วนตัวอยู่) ให้กดส่งออกไฟล์สำรองก่อนปิดหน้า');
+    return ok;
+  }
+
+  // Packs that are still being built: the link switches by itself once the page is online
+  let looked = false;
+  async function lookForPacks() {
+    if (looked) return;
+    looked = true;
+    await Promise.all(Object.values(PACKS).filter((k) => k.spare).map(async (k) => {
+      try { online[k.href] = (await fetch(k.href, { method: 'HEAD' })).ok; } catch { looked = false; }
+    }));
+    if (!$('gBody').contains(document.activeElement)) drawGoals();
+  }
+
+  const editing = (): Saved => (store!.state.people[who] ??= {});
+
+  $('tabs').addEventListener('click', (e) => {
+    const t = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-tab]')?.dataset.tab;
+    if (!t) return;
+    setTab(t as typeof tab);
+    if (t === 'goals') lookForPacks();
+  });
+  $('goals').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
+    if (!b || !store) return;
+    if (b.dataset.p !== undefined) { who = b.dataset.p; drawGoals(); }
+    else if (b.dataset.i) open(Number(b.dataset.i));
+    else if (b.id === 'gAuto') { delete editing().target; saveGoals(); drawGoals(); }
+    else if (b.id === 'gPrint') {
+      const p = people(results(), store.state).find((x) => x.key === who);
+      if (!p) return;
+      $('gSheet').innerHTML = repairHtml(p, online);
+      document.body.classList.add('repair');
+      window.addEventListener('afterprint', () => { document.body.classList.remove('repair'); $('gSheet').innerHTML = ''; }, { once: true });
+      window.print();
+    }
+  });
+  $('goals').addEventListener('input', async (e) => {
+    const t = e.target as HTMLTextAreaElement;
+    if (t.id !== 'gNote' || !store) return;
+    if (t.value) editing().note = t.value; else delete editing().note;
+    if (await saveGoals() && $('gSaved')) $('gSaved').textContent = 'บันทึกในเครื่องนี้แล้ว';
+  });
+  $('goals').addEventListener('change', (e) => {
+    const t = e.target as HTMLInputElement;
+    if (!store) return;
+    if (t.id === 'gTarget') {
+      const v = Math.round(Number(t.value));
+      const r = people(results(), store.state).find((x) => x.key === who)?.by['ready-1'];
+      if (t.value.trim() === '' || !Number.isFinite(v) || (r && v === autoTarget(pct(r.items)!))) delete editing().target;
+      else editing().target = Math.min(100, Math.max(0, v));
+    } else if (t.dataset.name !== undefined) setName(store.state, t.dataset.name, t.value);
+    else return;
+    saveGoals();
+    drawGoals();
+  });
+  $('gAdd').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const box = $<HTMLInputElement>('gNew'), n = box.value.trim(), st = store?.state;
+    if (!n || !st) return;
+    if (!st.roster.some((x) => nameKey(x) === nameKey(n))) st.roster.push(n);
+    setName(st, nameKey(n), '');
+    box.value = '';
+    saveGoals();
+    drawGoals();
+  });
+  $('gExport').addEventListener('click', async () => {
+    if (!store) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([await store.backup()], { type: 'application/json' }));
+    a.download = `scitem-goals-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  });
+  $('gImport').addEventListener('click', () => $('gFile').click());
+  $('gFile').addEventListener('change', async () => {
+    const box = $<HTMLInputElement>('gFile'), f = box.files?.[0];
+    if (!f || !store) return;
+    try {
+      store.state = mergeState(store.state, await store.read(await f.text()));
+      goalMsg('นำเข้าไฟล์สำรองแล้ว');
+      saveGoals();
+      drawGoals();
+    } catch {
+      goalMsg('เปิดไฟล์นี้ไม่ได้ ไฟล์ไม่ใช่ไฟล์สำรอง หรือส่งออกไว้ด้วยรหัสผ่านอื่น');
+    }
+    box.value = '';
+  });
+  window.addEventListener('storage', async (e) => {
+    if (e.key === 'scitem-goals' && store && await store.refresh() && !$('gBody').contains(document.activeElement)) drawGoals();
+  });
 
   // Student answer or key, laid out like the question's boxes: "แนวราบ 8 N, แนวดิ่ง 6 N", "10√3"
   function fmt(m: Question | undefined, vals: string[], escape: boolean) {
@@ -462,15 +624,14 @@ const share = [
     $('detail').classList.remove('onlywrong');
     $('back').addEventListener('click', close);
     $('list').hidden = true;
+    $('goals').hidden = true;
     $('tools').hidden = true;
     $('detail').hidden = false;
     window.scrollTo(0, 0);
   }
 
   function close() {
-    $('detail').hidden = true;
-    $('list').hidden = false;
-    $('tools').hidden = false;
+    setTab(tab);
   }
 
   $('rows').addEventListener('click', (e) => {
@@ -519,6 +680,13 @@ const share = [
     pw = '';
     sheetRows = [];
     codeRows = [];
+    all = [];
+    store = null;
+    who = '';
+    goalMsg('');
+    for (const id of ['gPick', 'gBody', 'gNames', 'gSheet']) $(id).innerHTML = '';
+    $('tabs').hidden = true;
+    $('goals').hidden = true;
     $('rows').innerHTML = '';
     $('detail').innerHTML = '';
     $('detail').hidden = true;
@@ -576,6 +744,42 @@ const share = [
   #rows :global(.who button:hover) { background: var(--brand-soft); }
   #rows :global(.who span) { grid-column: 1; color: var(--muted); font-size: 0.88rem; }
   #rows :global(.who em) { grid-column: 2; grid-row: 1 / span 2; font-style: normal; font-weight: 700; color: var(--brand); font-size: 1.1rem; }
+  .tabs { display: flex; gap: 8px; margin: 0 0 14px; }
+  .tabs[hidden] { display: none; }
+  .tabs button, #goals :global(.pick button) { background: transparent; color: var(--brand); padding: 8px 18px; }
+  .tabs button[aria-pressed='true'], #goals :global(.pick button[aria-pressed='true']) { background: var(--brand); color: #fff; }
+  #goals :global(.pick) { display: flex; flex-wrap: wrap; gap: 8px; }
+  #goals :global(.pick button), #goals :global(#gPrint) { font: inherit; font-weight: 700; min-height: 44px; border: 2px solid var(--brand); border-radius: 999px; cursor: pointer; }
+  #goals :global(#gPrint) { background: transparent; color: var(--brand); padding: 8px 18px; margin-top: 12px; }
+  #goals :global(h2) { margin: 20px 0 8px; font-size: 1.5rem; }
+  #goals :global(label) { font-weight: 700; }
+  #goals :global(.target) { display: grid; gap: 4px; margin: 0 0 14px; }
+  #goals :global(.target span) { font-size: 1.3rem; font-weight: 700; }
+  #goals :global(.target small), #goals :global(.hint) { color: var(--muted); font-size: 0.88rem; }
+  #goals :global(.hint) { margin: 10px 0; }
+  #goals :global(input[type='number']), #goals :global(select), #gNew { font: inherit; min-height: 44px; padding: 6px 10px; border: 2px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--ink); }
+  #goals :global(#gTarget) { width: 5em; font-size: 1.3rem; font-weight: 700; }
+  #goals :global(.link) { background: none; border: 0; padding: 4px; font: inherit; color: var(--brand); text-decoration: underline; cursor: pointer; }
+  #goals :global(textarea) { display: block; width: 100%; margin-top: 6px; font: inherit; font-size: 1rem; padding: 10px 12px; border: 2px solid var(--border); border-radius: 6px; background: var(--surface); }
+  #goals :global(.goals) { list-style: none; margin: 0; padding: 0; }
+  #goals :global(.goals li) { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 10px 0; border-top: 1px solid var(--border); }
+  #goals :global(.goals em) { font-style: normal; font-weight: 700; font-size: 0.85rem; border-radius: 8px; padding: 2px 10px; align-self: start; background: var(--brand-soft); color: var(--brand); }
+  #goals :global(.goals .done em) { background: #e7f8ef; color: #146c33; }
+  #goals :global(.goals .miss em) { background: #fdecea; color: #9a3322; }
+  #goals :global(.goals span) { grid-column: 1 / -1; color: var(--muted); font-size: 0.95rem; }
+  #goals :global(.fix li) { margin-bottom: 8px; }
+  #goals :global(.fix span) { display: block; color: var(--muted); font-size: 0.92rem; }
+  #goals :global(.topics small) { display: block; color: var(--muted); font-size: 0.75rem; font-weight: 400; line-height: 1.2; }
+  #goals :global(.topics td small) { color: inherit; }
+  #goals :global(.topics td.none) { color: var(--muted); }
+  #goals :global(.names) { list-style: none; margin: 0; padding: 0; }
+  #goals :global(.names li) { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; padding: 8px 0; border-top: 1px solid var(--border); }
+  #gNew { flex: 1 1 200px; min-width: 0; }
+  @media print {
+    :global(body.repair .site-header), :global(body.repair .site-footer), :global(body.repair .t > :not(#gSheet)) { display: none !important; }
+    :global(body.repair #gSheet) { display: block !important; }
+    #gSheet :global(ul) { list-style: none; padding: 0; }
+  }
   .paste { margin-top: 18px; }
   .paste summary { color: var(--muted); cursor: pointer; padding: 6px 0; }
   #detail h2 { margin: 16px 0 4px; font-size: 1.5rem; }
@@ -584,7 +788,7 @@ const share = [
   #detail :global(.tile b) { font-size: 1.7rem; line-height: 1.1; color: var(--brand); font-variant-numeric: tabular-nums; }
   #detail :global(.tile.warn b) { color: #b45309; }
   #detail :global(.tile span) { color: var(--muted); font-size: 0.88rem; line-height: 1.35; }
-  #detail :global(.tablewrap) { overflow-x: auto; margin: 6px 0 8px; }
+  :is(#detail, #goals) :global(.tablewrap) { overflow-x: auto; margin: 6px 0 8px; }
   #detail :global(.stable) { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 0.95rem; }
   #detail :global(.stable th), #detail :global(.stable td) { border-bottom: 1px solid var(--border); padding: 8px 8px; text-align: left; vertical-align: top; }
   #detail :global(.stable thead th) { color: var(--muted); font-size: 0.82rem; font-weight: 700; white-space: nowrap; }
@@ -634,22 +838,22 @@ const share = [
   #detail :global(.fig) { display: block; width: 100%; max-width: 380px; height: auto; margin: 12px 0 0; font-family: inherit; }
   #rows :global(.sumbtn), #detail :global(#back) { font: inherit; font-weight: 700; min-height: 44px; padding: 8px 18px; border: 2px solid var(--brand); border-radius: 999px; background: transparent; color: var(--brand); cursor: pointer; }
   #rows :global(.sumbtn) { margin: 8px 0 4px; background: var(--brand); color: #fff; }
-  #detail :global(.topics) { border-collapse: separate; border-spacing: 3px; width: 100%; font-size: 0.92rem; }
-  #detail :global(.topics th) { text-align: left; font-size: 0.92rem; line-height: 1.3; min-width: 5.4em; }
-  #detail :global(.topics thead th:not(:first-child)), #detail :global(.topics td) { text-align: center; min-width: 2.8em; }
-  #detail :global(.topics thead button) { background: transparent; color: var(--brand); border: 0; padding: 8px 0; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
-  #detail :global(.topics td) { padding: 8px 2px; border-radius: 8px; font-variant-numeric: tabular-nums; }
-  #detail :global(.topics tbody td), #detail :global(.legend span) { font-weight: 700; }
-  #detail :global(td.good), #detail :global(.legend .good) { background: #e7f8ef; color: #146c33; }
-  #detail :global(td.mid), #detail :global(.legend .mid) { background: #fff4d6; color: #7a4d00; }
-  #detail :global(td.low), #detail :global(.legend .low) { background: #fdecea; color: #9a3322; }
-  #detail :global(.legend) { display: flex; flex-wrap: wrap; gap: 6px; }
-  #detail :global(.legend span) { border-radius: 8px; padding: 3px 10px; }
-  #detail :global(h3) { margin: 22px 0 6px; font-size: 1.1rem; }
-  #detail :global(.fix) { margin: 0; padding-left: 1.4em; }
-  #detail :global(.missed) { list-style: none; margin: 0; padding: 0; }
-  #detail :global(.missed li) { border-top: 1px solid var(--border); padding: 8px 0; }
-  #detail :global(.missed span) { display: block; color: var(--muted); font-size: 0.9rem; }
+  :is(#detail, #goals) :global(.topics) { border-collapse: separate; border-spacing: 3px; width: 100%; font-size: 0.92rem; }
+  :is(#detail, #goals) :global(.topics th) { text-align: left; font-size: 0.92rem; line-height: 1.3; min-width: 5.4em; }
+  :is(#detail, #goals) :global(.topics thead th:not(:first-child)), :is(#detail, #goals) :global(.topics td) { text-align: center; min-width: 2.8em; }
+  :is(#detail, #goals) :global(.topics thead button) { background: transparent; color: var(--brand); border: 0; padding: 8px 0; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+  :is(#detail, #goals) :global(.topics td) { padding: 8px 2px; border-radius: 8px; font-variant-numeric: tabular-nums; }
+  :is(#detail, #goals) :global(.topics tbody td), :is(#detail, #goals) :global(.legend span) { font-weight: 700; }
+  :is(#detail, #goals) :global(td.good), :is(#detail, #goals) :global(.legend .good) { background: #e7f8ef; color: #146c33; }
+  :is(#detail, #goals) :global(td.mid), :is(#detail, #goals) :global(.legend .mid) { background: #fff4d6; color: #7a4d00; }
+  :is(#detail, #goals) :global(td.low), :is(#detail, #goals) :global(.legend .low) { background: #fdecea; color: #9a3322; }
+  :is(#detail, #goals) :global(.legend) { display: flex; flex-wrap: wrap; gap: 6px; }
+  :is(#detail, #goals) :global(.legend span) { border-radius: 8px; padding: 3px 10px; }
+  :is(#detail, #goals) :global(h3) { margin: 22px 0 6px; font-size: 1.1rem; }
+  :is(#detail, #goals) :global(.fix) { margin: 0; padding-left: 1.4em; }
+  :is(#detail, #goals) :global(.missed) { list-style: none; margin: 0; padding: 0; }
+  :is(#detail, #goals) :global(.missed li) { border-top: 1px solid var(--border); padding: 8px 0; }
+  :is(#detail, #goals) :global(.missed span) { display: block; color: var(--muted); font-size: 0.9rem; }
   #detail :global(.tb) { list-style: none; margin: 14px 0; padding: 0; display: grid; gap: 10px; }
   #detail :global(.tb li) { display: grid; grid-template-columns: 1fr auto auto; gap: 2px 10px; align-items: baseline; }
   #detail :global(.tb div) { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--border); overflow: hidden; }
