@@ -485,7 +485,7 @@ async function post(body){
   let j;try{j=JSON.parse(t);}catch(e){throw new Error("HTTP "+r.status+": "+t.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim().slice(0,140));}
   if(!j.ok)throw new Error(j.error||"sheet");return j;
 }
-const setNet=t=>{$("net").textContent=t;};
+let liveErr="";const setNet=t=>{$("net").textContent=t||liveErr;};   // liveErr: her ink is not reaching the teacher yet
 let flashT;function flash(t){$("status").textContent=t;clearTimeout(flashT);flashT=setTimeout(()=>{$("status").textContent=""},3000);}
 /* a page of pencil can pass what the Sheet keeps (360 000 characters a page): drop every other point until it fits */
 const SHEET_MAX=340000;
@@ -580,8 +580,18 @@ const FB_TEACHER="teacher@scitem.net";     // the only account that can read a c
 const FBK=SHOW?"scitem-fb-show":"scitem-fb-anon";   // #show signs in anonymously too (its own card, never a student's)
 // (the student's anonymous sign-in is kept so a reload stays the same card on #live)
 let FBA=null;                              // {uid, id = ID token, rt = refresh token, exp}
+// View 2026-12-24: a request that never came back (Wi-Fi change, iPad asleep) kept livePush "busy" for ever, so her ink stopped reaching #live
+// while an answer still got through. Every Firebase request now gives up after 15 s and is tried again.
+async function nfetch(url,o){
+  const ab=new AbortController(),tm=setTimeout(()=>ab.abort(),15000);
+  try{const r=await fetch(url,{...(o||{}),signal:ab.signal}),t=await r.text();   // the body too: it can hang after the headers
+    if(r.status===401&&FBA)FBA.exp=0;                                             // a refused token: get a new one next time
+    return {ok:r.ok,status:r.status,json:async()=>JSON.parse(t)};}
+  catch(e){throw ab.signal.aborted?new Error("timeout"):e;}
+  finally{clearTimeout(tm);}
+}
 async function fbPost(url,body,form){
-  const r=await fetch(url,{method:"POST",headers:{"Content-Type":form?"application/x-www-form-urlencoded":"application/json"},body:form?body:JSON.stringify(body)});
+  const r=await nfetch(url,{method:"POST",headers:{"Content-Type":form?"application/x-www-form-urlencoded":"application/json"},body:form?body:JSON.stringify(body)});
   const j=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error((j.error&&j.error.message)||"HTTP "+r.status);
   return j;
@@ -654,15 +664,17 @@ async function fbTeacher(pw){fbSet(await fbPost("https://identitytoolkit.googlea
 const fbUrl=(path,tok,root)=>FB.db.replace(/\/+$/,"")+"/"+(root||"live")+"/"+CLASS+path+".json?auth="+encodeURIComponent(tok);
 // one Firebase stream (server-sent events): put/patch events land in tree via set(path, data); reconnects with a fresh token
 function fbStream(path,root,set,onNet,tf){
-  let es=null,dead=false;
+  let es=null,dead=false,beat=Date.now();
   const go=async()=>{
+    beat=Date.now();
     if(es)es.close();
     let tok;try{tok=await (tf||fbToken)();}catch(e){onNet("ต่อไม่ได้ ("+e.message+") ลองใหม่…");setTimeout(go,5000);return;}
     const me=es=new EventSource(fbUrl(path,tok,root));
-    const on=(t,fn)=>me.addEventListener(t,ev=>{if(me===es)fn(ev.data?JSON.parse(ev.data):null);});
+    const on=(t,fn)=>me.addEventListener(t,ev=>{if(me===es){beat=Date.now();fn(ev.data?JSON.parse(ev.data):null);}});
     on("put",d=>set(d.path,d.data));
     on("patch",d=>{const base=d.path.replace(/\/+$/,"");for(const [k,v] of Object.entries(d.data||{}))set(base+"/"+k,v);});
     on("auth_revoked",()=>{if(tf)TFB.exp=0;else FBA.exp=0;go();});   // the hour is up: new token, new stream
+    on("keep-alive",()=>{});
     on("cancel",()=>{me.close();onNet("อ่านไม่ได้: เช็ค Rules ใน Firebase");});
     me.onopen=()=>onNet("");
     // View 2026-11-19 (ang1 p38+): a stream that dropped after the hour retried with the old token, got refused and stopped for good,
@@ -670,7 +682,9 @@ function fbStream(path,root,set,onNet,tf){
     me.onerror=()=>{onNet("หลุด กำลังต่อใหม่…");if(me===es&&me.readyState===2)setTimeout(()=>{if(me===es&&!dead){if(tf){if(TFB)TFB.exp=0;}else if(FBA)FBA.exp=0;go();}},3000);};
     me.exp=((tf?TFB:FBA)||{}).exp||0;
   };
-  setInterval(()=>{if(es&&!dead&&es.exp&&Date.now()>es.exp-100000)go();},60000);
+  // View 2026-12-24: a stream can also die without an error; no keep-alive (every 30 s) for 80 s = start over (the first event brings everything)
+  setInterval(()=>{if(es&&es.readyState!==2&&!dead&&(es.exp&&Date.now()>es.exp-100000||Date.now()-beat>80000))go();},15000);
+  addEventListener("online",()=>{if(es&&!dead)go();});
   go();
 }
 function pathSet(tree,path,data){           // returns the tree (a new one when the whole thing is replaced)
@@ -796,7 +810,7 @@ async function sendAns(card){
   d.v=v;d.k=Date.now();d.sent=JSON.stringify(v);if(g==="D"&&!d.first)d.sbet=d.bet;save(K.ans,MYANS);ansStatus();
   try{
     const tok=await fbToken();
-    const r=await fetch(fbUrl("/"+FBA.uid,tok),{method:"PATCH",body:JSON.stringify({n:ME.name||"",pg:idx,at:{".sv":"timestamp"},["ans/"+id]:{v,k:d.k,...(g==="D"?{bet:d.first?0:d.sbet}:{})}})});
+    const r=await nfetch(fbUrl("/"+FBA.uid,tok),{method:"PATCH",body:JSON.stringify({n:ME.name||"",pg:idx,at:{".sv":"timestamp"},["ans/"+id]:{v,k:d.k,...(g==="D"?{bet:d.first?0:d.sbet}:{})}})});
     if(!r.ok)throw new Error("HTTP "+r.status);
   }catch(e){d.k=0;save(K.ans,MYANS);ansStatus();setNet("ส่งคำตอบไม่ได้ ลองกดส่งใหม่");}
 }
@@ -805,7 +819,7 @@ async function resendAns(){
   if(!EXAM||!FB||STAFF)return;
   const o={};for(const [id,d] of Object.entries(MYANS))if(d&&d.k&&QINFO[id])o["ans/"+id]={v:d.v,k:d.k};
   if(!Object.keys(o).length)return;
-  try{const tok=await fbToken();await fetch(fbUrl("/"+FBA.uid,tok),{method:"PATCH",body:JSON.stringify({n:ME.name||"",...o})});}catch(e){setTimeout(resendAns,5000);}
+  try{const tok=await fbToken();await nfetch(fbUrl("/"+FBA.uid,tok),{method:"PATCH",body:JSON.stringify({n:ME.name||"",...o})});}catch(e){setTimeout(resendAns,5000);}
 }
 function startAns(){
   const box=$("ans");
@@ -831,7 +845,7 @@ function startAns(){
   // the teacher's answers (and opened hints) come back on a stream of back/<class>/<uid>;
   // #show signs in too, as a "show" entry the hidden screen leaves out, so the hints the teacher opens reach it like a student
   (async()=>{try{await fbToken();}catch(e){setTimeout(startAns,8000);return;}
-    if(SHOW){const reg=()=>fbToken().then(tok=>fetch(fbUrl("/"+FBA.uid,tok),{method:"PATCH",body:JSON.stringify({show:1,n:"",at:{".sv":"timestamp"}})})).catch(()=>{});
+    if(SHOW){const reg=()=>fbToken().then(tok=>nfetch(fbUrl("/"+FBA.uid,tok),{method:"PATCH",body:JSON.stringify({show:1,n:"",at:{".sv":"timestamp"}})})).catch(()=>{});
       reg();setInterval(reg,120000);}
     fbStream("/"+FBA.uid,"back",(path,data)=>{BACK=pathSet(BACK,path,data);if(QUEST)qBack(path);if(path==="/"||/^\/?_ink/.test(path))inkBack();ansStatus();newHints();if(GAME&&!SHOW)score(path==="/");},t=>{});})();
   if(GAME&&!SHOW){$("coins").onclick=()=>openSum();score(true);}
@@ -909,7 +923,7 @@ function confetti(big){
 }
 async function livePatch(o){
   if(!FB||STAFF)return;
-  try{const tok=await fbToken();await fetch(fbUrl("/"+FBA.uid,tok),{method:"PATCH",body:JSON.stringify(o)});}catch(e){}
+  try{const tok=await fbToken();await nfetch(fbUrl("/"+FBA.uid,tok),{method:"PATCH",body:JSON.stringify(o)});}catch(e){}
 }
 // how one student did on set A and set B, item by item (the same skill on the same number); res(id) -> true/false/null
 function abRows(res){
@@ -1116,7 +1130,7 @@ async function questSend(card){
   const t=n+1;d.v=v;d.k=Date.now();d.sent=JSON.stringify(v);d.n=t;save(K.ans,MYANS);ansStatus();
   try{
     const tok=await fbToken();
-    const r=await fetch(fbUrl("/"+FBA.uid,tok),{method:"PATCH",body:JSON.stringify({n:ME.name||"",pg:idx,at:{".sv":"timestamp"},["ans/"+id]:{v,k:d.k,t}})});
+    const r=await nfetch(fbUrl("/"+FBA.uid,tok),{method:"PATCH",body:JSON.stringify({n:ME.name||"",pg:idx,at:{".sv":"timestamp"},["ans/"+id]:{v,k:d.k,t}})});
     if(!r.ok)throw new Error("HTTP "+r.status);
     qLift(qStageOf(id),v[0].n);
   }catch(e){d.k=0;d.n=t-1;save(K.ans,MYANS);ansStatus();setNet("ส่งคำตอบไม่ได้ ลองกดส่งใหม่");}
@@ -1136,7 +1150,7 @@ const qKids=()=>Object.keys(TREE).filter(u=>TREE[u]&&typeof TREE[u]==="object"&&
 let qT=null,qBusy=false,qAgain=false,qPick=null;
 function qDirty(){if(!QUEST)return;clearTimeout(qT);qT=setTimeout(()=>{qPanel();qFan();},200);}
 async function qPut(path,val){            // one change to the teacher state
-  try{const r=await fetch(fbUrl("/_q/"+path,await fbToken(),"back"),{method:"PUT",body:JSON.stringify(val)});if(!r.ok)throw new Error("HTTP "+r.status);}
+  try{const r=await nfetch(fbUrl("/_q/"+path,await fbToken(),"back"),{method:"PUT",body:JSON.stringify(val)});if(!r.ok)throw new Error("HTTP "+r.status);}
   catch(e){lNet("บันทึกไม่ได้ ("+e.message+")");}
 }
 function qView(u){                         // what screen u may see
@@ -1162,7 +1176,7 @@ async function qFan(){
     const g=qView(u),old=BTREE[u]&&BTREE[u]._g;if(qCanon(g)!==qCanon(old||null))body[u+"/_g"]=g;}
   if(!Object.keys(body).length)return;
   qBusy=true;
-  try{const r=await fetch(fbUrl("",await fbToken(),"back"),{method:"PATCH",body:JSON.stringify(body)});if(!r.ok)throw new Error("HTTP "+r.status);}
+  try{const r=await nfetch(fbUrl("",await fbToken(),"back"),{method:"PATCH",body:JSON.stringify(body)});if(!r.ok)throw new Error("HTTP "+r.status);}
   catch(e){lNet("ส่งสถานะเกมไม่ได้ ("+e.message+")");}
   finally{qBusy=false;if(qAgain){qAgain=false;qDirty();}}
 }
@@ -1177,7 +1191,7 @@ async function qAutoMark(){
       body[u+"/"+q]={ok,hint:"",for:an.k,t,at:{".sv":"timestamp"},auto:1};
       const m=QS_().mk&&QS_().mk[u]&&QS_().mk[u][q];if(!(m&&m[t]!=null))body["_q/mk/"+u+"/"+q+"/"+t]=ok;}}
   if(!Object.keys(body).length)return;
-  try{const r=await fetch(fbUrl("",await fbToken(),"back"),{method:"PATCH",body:JSON.stringify(body)});if(!r.ok)throw new Error("HTTP "+r.status);}
+  try{const r=await nfetch(fbUrl("",await fbToken(),"back"),{method:"PATCH",body:JSON.stringify(body)});if(!r.ok)throw new Error("HTTP "+r.status);}
   catch(e){for(const k of Object.keys(body)){const [u,q]=k.split("/");if(body[k]&&body[k].for)QAUTO.delete(u+"|"+q+"|"+body[k].for);}lNet("ตรวจอัตโนมัติไม่ได้ ("+e.message+")");}
 }
 function qPanel(){
@@ -1294,6 +1308,12 @@ const LIVE={};                             // pid -> what Firebase has for that 
 const sigOf=s=>s.p.length+":"+s.p[0]+":"+s.p[1]+(s.e?"e":"");
 let liveT=null,liveBusy=false,liveAgain=false,livePg=-1;
 const TOUCHED={};
+/* View 2026-12-24: pages whose latest ink has not reached Firebase, kept over a reload. Before, a page she left while the net was down,
+   or reloaded, never went up again until she wrote on it */
+const PENDK="scitem-sc:"+CLASS+":pend",PEND=STAFF?{}:load(PENDK,{});
+const pend=(pid,on)=>{if(!!PEND[pid]===on)return;if(on)PEND[pid]=1;else delete PEND[pid];save(PENDK,PEND);};
+const canSend=pid=>!!TOUCHED[pid]||!!PEND[pid]&&inkLen(W[pid])>0;      // an empty local copy never wipes the teacher's copy
+const nextPend=()=>Object.keys(PEND).find(canSend);
 /* View 2026-11-19: ink lost on the student's iPad (storage full, reload) comes back from Firebase: first her own live record,
    else #live (the teacher's screen, which can read it) copies it to back/<class>/<uid>/_ink when she asks (live/<uid>/want) */
 // View 2026-11-27: a page comes back when Firebase has more strokes than this iPad (not only when the page is empty),
@@ -1305,7 +1325,7 @@ function mergeInk(obj){
     W[pid]={ink,sentAt:0,sentLen:-1};delete LIVE[pid];n++;}
   if(n){saveWork(true);render();
     (async()=>{try{const patch={};for(const [pid,raw] of Object.entries(obj||{}))if(LIVE[pid]===undefined&&W[pid]&&W[pid].ink.length){patch["ink/"+pid]=packInk(W[pid].ink);}
-      if(!Object.keys(patch).length)return;const r=await fetch(fbUrl("/"+FBA.uid,await fbToken()),{method:"PATCH",body:JSON.stringify(patch)});
+      if(!Object.keys(patch).length)return;const r=await nfetch(fbUrl("/"+FBA.uid,await fbToken()),{method:"PATCH",body:JSON.stringify(patch)});
       if(r.ok)for(const k of Object.keys(patch)){const pid=k.slice(4);if(W[pid])LIVE[pid]=W[pid].ink.map(sigOf);}}catch(e){}})();}
   return n;
 }
@@ -1315,32 +1335,38 @@ function inkBack(){const at=BACK._inkAt;if(!BACK._ink||STAFF||(at&&ME.inkAt===at
     if(n){setNet("ได้งานคืนแล้ว "+n+" หน้า");setTimeout(()=>setNet(""),6000);}});}
 async function restoreInk(){
   if(STAFF||!FB)return;
-  try{const tok=await fbToken(),r=await fetch(fbUrl("/"+FBA.uid+"/ink",tok));if(r.ok){mergeInk(await r.json());return;}}catch(e){}
-  try{const tok=await fbToken();await fetch(fbUrl("/"+FBA.uid,tok),{method:"PATCH",body:JSON.stringify({want:{".sv":"timestamp"}})});}catch(e){}
+  try{const tok=await fbToken(),r=await nfetch(fbUrl("/"+FBA.uid+"/ink",tok));if(r.ok){const got=(await r.json())||{};mergeInk(got);
+      for(const pid of Object.keys(W))if(inkLen(W[pid])>unpackInk(got[pid]).length)pend(pid,true);   // this iPad has more than the teacher: send it
+      return;}}catch(e){}
+  try{const tok=await fbToken();await nfetch(fbUrl("/"+FBA.uid,tok),{method:"PATCH",body:JSON.stringify({want:{".sv":"timestamp"}})});}catch(e){}
 }
 function liveTouch(){if(!FB||STAFF)return;clearTimeout(liveT);liveT=setTimeout(livePush,120);}
 async function livePush(){
   if(!INKREADY){clearTimeout(liveT);liveT=setTimeout(livePush,400);return;}   // nothing goes up before her pages are back
   if(liveBusy){liveAgain=true;return;}
-  const i=idx,pid=P(i),ink=mine().ink.filter(s=>!curS||s!==curS.s),sig=ink.map(sigOf),had=LIVE[pid];
+  const i=idx,cur=P(i),pid=canSend(cur)&&(PEND[cur]||!nextPend())?cur:nextPend()||cur;   // the page she is on first, then pages left behind
+  const ink=((W[pid]&&W[pid].ink)||[]).filter(s=>!curS||s!==curS.s),sig=ink.map(sigOf),had=LIVE[pid];
   const add=!!had&&had.length<=sig.length&&had.every((v,k)=>v===sig[k]);
-  if(add&&had.length===sig.length&&livePg===i)return;
+  if(add&&had.length===sig.length&&livePg===i){if(!curS)pend(pid,false);if(nextPend()&&nextPend()!==pid)liveTouch();return;}
   const patch={n:ME.name||"",pg:i,at:{".sv":"timestamp"}};
   // View 2026-11-19: after a reload with the iPad's storage full the page came back empty, and visiting it sent "empty" over the copy on #live
-  // View 2026-11-26/27: only a page she changed in this tab may replace what Firebase has (a reload on an old or empty local copy
-  // wiped the Firebase copy); other pages only say which page she is on
-  const skip=!TOUCHED[pid];
+  // View 2026-11-26/27: only a page she changed in this tab (or one still waiting to go up) may replace what Firebase has;
+  // other pages only say which page she is on
+  const skip=!canSend(pid);
   if(skip){}else if(add)for(let k=had.length;k<ink.length;k++)patch["ink/"+pid+"/"+k]=packInk([ink[k]])[0];
   else patch["ink/"+pid]=ink.length?packInk(ink):null;
   liveBusy=true;
   try{
     const tok=await fbToken();
-    const r=await fetch(fbUrl("/"+FBA.uid,tok),{method:"PATCH",body:JSON.stringify(patch)});
+    const r=await nfetch(fbUrl("/"+FBA.uid,tok),{method:"PATCH",body:JSON.stringify(patch)});
     if(!r.ok)throw new Error("HTTP "+r.status);
-    if(!skip)LIVE[pid]=sig;livePg=i;
-  }catch(e){LIVE[pid]=null;clearTimeout(liveT);liveT=setTimeout(livePush,5000);}
-  finally{liveBusy=false;if(liveAgain){liveAgain=false;liveTouch();}}
+    if(!skip){LIVE[pid]=sig;if(((W[pid]&&W[pid].ink)||[]).map(sigOf).join()===sig.join())pend(pid,false);}
+    livePg=i;if(liveErr){liveErr="";setNet("");}
+    if(nextPend())liveAgain=true;
+  }catch(e){LIVE[pid]=null;liveErr="เน็ตสะดุด ลายมือยังไม่ถึงครู กำลังส่งใหม่เอง เขียนต่อได้";setNet("");clearTimeout(liveT);liveT=setTimeout(livePush,4000);}
+  finally{liveBusy=false;if(liveAgain){liveAgain=false;if(!liveErr)liveTouch();}}
 }
+if(!STAFF){addEventListener("online",()=>liveTouch());document.addEventListener("visibilitychange",()=>{if(!document.hidden)liveTouch();});}
 
 /* the teacher's hidden #live screen: one stream of the whole class, a card per student */
 let TREE={},cw=240,FOC=null;       // FOC = {u, i, follow}
@@ -1383,7 +1409,7 @@ async function inkFromSheet(btn){
     const n=Object.keys(best).length;
     if(!n){lNet("ไม่มีงานของ "+((TREE[u]&&TREE[u].n)||"น้อง")+" ให้คืน");return;}
     if(!confirm("คืนงาน "+n+" หน้าให้ "+((TREE[u]&&TREE[u].n)||"น้อง")+"? (หน้าที่ในเครื่องน้องครบกว่าอยู่แล้วจะไม่ถูกทับ)"))return;
-    const r=await fetch(fbUrl("/"+u,await fbToken(),"back"),{method:"PATCH",body:JSON.stringify({_ink:best,_inkAt:Date.now()})});
+    const r=await nfetch(fbUrl("/"+u,await fbToken(),"back"),{method:"PATCH",body:JSON.stringify({_ink:best,_inkAt:Date.now()})});
     if(!r.ok)throw new Error("HTTP "+r.status);
     lNet("ส่งงานคืนแล้ว "+n+" หน้า"+(fromSheet?" (จากชีทสำรอง "+fromSheet+" หน้า)":"")+" เครื่องน้องรับเองถ้าเปิดหน้าไว้ หรือให้น้องเปิดลิงก์ใหม่");
   }catch(e){lNet("คืนงานไม่ได้ ("+e.message+")");}
@@ -1395,7 +1421,7 @@ async function serveInk(){
   for(const u of Object.keys(TREE)){const t=TREE[u];if(!t||!t.want||!t.ink||INKDONE[u]===t.want)continue;
     if(BTREE[u]&&BTREE[u]._inkAt===t.want){INKDONE[u]=t.want;continue;}
     INKDONE[u]=t.want;
-    try{const r=await fetch(fbUrl("/"+u,await fbToken(),"back"),{method:"PATCH",body:JSON.stringify({_ink:t.ink,_inkAt:t.want})});if(!r.ok)throw new Error("HTTP "+r.status);}
+    try{const r=await nfetch(fbUrl("/"+u,await fbToken(),"back"),{method:"PATCH",body:JSON.stringify({_ink:t.ink,_inkAt:t.want})});if(!r.ok)throw new Error("HTTP "+r.status);}
     catch(e){delete INKDONE[u];lNet("คืนลายมือให้น้องไม่ได้ ("+e.message+")");}}
 }
 let BTREE={},cuT=null;                              // back/<class>: what the teacher sent each student
@@ -1418,7 +1444,7 @@ async function autoMark1(){
       const tag=u+"|"+q+"|"+an.k;if(AUTO.has(tag))continue;AUTO.add(tag);
       const okA=markOf(q,an);if(!okA&&!allChoice(q))continue;body[u+"/"+q]={ok:okA,hint:"",for:an.k,at:{".sv":"timestamp"},auto:1};}}
   if(!Object.keys(body).length)return;
-  try{const r=await fetch(fbUrl("",await fbToken(),"back"),{method:"PATCH",body:JSON.stringify(body)});if(!r.ok)throw new Error("HTTP "+r.status);}
+  try{const r=await nfetch(fbUrl("",await fbToken(),"back"),{method:"PATCH",body:JSON.stringify(body)});if(!r.ok)throw new Error("HTTP "+r.status);}
   catch(e){for(const k of Object.keys(body)){const [u,q]=k.split("/");AUTO.delete(u+"|"+q+"|"+body[k].for);}lNet("ตรวจอัตโนมัติไม่ได้ ("+e.message+")");}
 }
 const markOf=(q,an)=>{const key=KEYANS[q]||[];return QINFO[q].parts.every((p,k)=>checkPart(key[k],(an.v||[])[k]).ok===true);};
@@ -1430,7 +1456,7 @@ async function revealA(){
       body[u+"/"+q]={ok:markOf(q,an),hint:"",for:an.k,at:{".sv":"timestamp"}};n++;}}
   if(!n){lNet(SETA+" ไม่มีข้อที่ต้องส่งผล");return;}
   if(!confirm("ส่ง"+SETA+" ("+n+" ข้อ) ให้น้องเห็นตอนนี้?"))return;
-  try{const r=await fetch(fbUrl("",await fbToken(),"back"),{method:"PATCH",body:JSON.stringify(body)});if(!r.ok)throw new Error("HTTP "+r.status);lNet(EXAM?"เปิดผลสอบแล้ว":"เปิดผลชุด A แล้ว");}
+  try{const r=await nfetch(fbUrl("",await fbToken(),"back"),{method:"PATCH",body:JSON.stringify(body)});if(!r.ok)throw new Error("HTTP "+r.status);lNet(EXAM?"เปิดผลสอบแล้ว":"เปิดผลชุด A แล้ว");}
   catch(e){lNet("เปิดผลไม่ได้ ("+e.message+")");}
 }
 // the A/B table of the student on screen (for the pre/post report): the key decides, a mark the teacher changed wins
@@ -1594,7 +1620,7 @@ async function publish(q,lv){
     const tok=await fbToken(),body={},v=hintVal(q,lv);
     body["_pub/"+q]=lv?{lv,at:{".sv":"timestamp"}}:null;
     for(const u of Object.keys(TREE))body[u+"/_hint/"+q]=v;
-    const r=await fetch(fbUrl("",tok,"back"),{method:"PATCH",body:JSON.stringify(body)});if(!r.ok)throw new Error("HTTP "+r.status);
+    const r=await nfetch(fbUrl("",tok,"back"),{method:"PATCH",body:JSON.stringify(body)});if(!r.ok)throw new Error("HTTP "+r.status);
   }catch(e){lNet("เปิด Hint ไม่ได้ ("+e.message+")");}
 }
 let hintBusy=false;
@@ -1603,13 +1629,13 @@ async function catchUpHints(){             // students (and #show) who came in a
   try{const body={};
     for(const q of Object.keys(BTREE._pub)){const lv=pubLv(q);if(!lv||!KEYHINT[q])continue;
       for(const u of Object.keys(TREE)){const h=BTREE[u]&&BTREE[u]._hint&&BTREE[u]._hint[q];if(!h||h.lv!==lv)body[u+"/_hint/"+q]=hintVal(q,lv);}}
-    if(Object.keys(body).length){const r=await fetch(fbUrl("",await fbToken(),"back"),{method:"PATCH",body:JSON.stringify(body)});if(!r.ok)throw new Error("HTTP "+r.status);}}
+    if(Object.keys(body).length){const r=await nfetch(fbUrl("",await fbToken(),"back"),{method:"PATCH",body:JSON.stringify(body)});if(!r.ok)throw new Error("HTTP "+r.status);}}
   catch(e){}finally{hintBusy=false;}
 }
 async function sendBack(card,ok){
   const u=FOC.u,q=card.dataset.q,an=TREE[u]&&TREE[u].ans&&TREE[u].ans[q];if(!an)return;
   const hint=card.querySelector("textarea").value.trim().slice(0,500);
-  try{const r=await fetch(fbUrl("/"+u+"/"+q,await fbToken(),"back"),{method:"PUT",body:JSON.stringify({ok,hint,for:an.k,...(QUEST?{t:+an.t||1}:{}),at:{".sv":"timestamp"}})});
+  try{const r=await nfetch(fbUrl("/"+u+"/"+q,await fbToken(),"back"),{method:"PUT",body:JSON.stringify({ok,hint,for:an.k,...(QUEST?{t:+an.t||1}:{}),at:{".sv":"timestamp"}})});
     if(!r.ok)throw new Error("HTTP "+r.status);delete HINTS[u+"|"+q];
     if(QUEST)await qPut("mk/"+u+"/"+q+"/"+Math.min(Math.max(+an.t||1,1),QTRIES),ok);}   // the teacher's mark counts for the coins
   catch(e){lNet("ส่งกลับไม่ได้ ("+e.message+")");}
@@ -1632,7 +1658,7 @@ function startLive(){
   $("lClear").onclick=async()=>{
     if(!confirm("ลบที่ทดและคำตอบของทุกคนในห้องนี้ออกจากจอสด? (งานที่เซฟเข้าชีทยังอยู่)"))return;
     try{const tok=await fbToken();
-      for(const root of ["live","back"]){const r=await fetch(fbUrl("",tok,root),{method:"DELETE"});if(!r.ok)throw new Error("HTTP "+r.status);}}
+      for(const root of ["live","back"]){const r=await nfetch(fbUrl("",tok,root),{method:"DELETE"});if(!r.ok)throw new Error("HTTP "+r.status);}}
     catch(e){lNet("ล้างไม่ได้ ("+e.message+")");}
   };
   $("fWait").onclick=nextWaiting;
@@ -1657,7 +1683,7 @@ function startLive(){
     const d=TREE[u]||{},cur=d.sc??10,old=+((BTREE[u]&&BTREE[u]._coin&&BTREE[u]._coin.add)||0);
     const t=prompt("แก้เหรียญของ "+(d.n||"น้อง")+" (ตอนนี้ "+cur+" เหรียญ) ใส่จำนวนที่จะเพิ่ม เช่น 3 หรือลบ เช่น -2");if(t==null)return;
     const n=parseInt(String(t).replace(/[−–]/g,"-").replace(/[\s+]/g,""),10);if(!n){alert("ใส่ตัวเลข เช่น 3 หรือ -2");return;}
-    try{const r=await fetch(fbUrl("/"+u+"/_coin",await fbToken(),"back"),{method:"PUT",body:JSON.stringify({add:old+n,at:{".sv":"timestamp"}})});if(!r.ok)throw new Error("HTTP "+r.status);
+    try{const r=await nfetch(fbUrl("/"+u+"/_coin",await fbToken(),"back"),{method:"PUT",body:JSON.stringify({add:old+n,at:{".sv":"timestamp"}})});if(!r.ok)throw new Error("HTTP "+r.status);
       lNet("แก้เหรียญ "+(d.n||"")+" "+(n>0?"+":"")+n+" แล้ว");}catch(e){alert("แก้เหรียญไม่ได้ ("+e.message+")");}};
   $("fTitle").textContent=CFG.title;
   $("fPrev").onclick=()=>{if(FOC&&FOC.i>0){FOC.i--;FOC.follow=false;$("fFollow").setAttribute("aria-pressed","false");drawFocus();drawRev(true);}};
@@ -1852,7 +1878,7 @@ let SIZE=+load("scitem-sc-size-"+SCREEN,1)||1;
   set(SIZES.includes(SIZE)?SIZE:1);
 })();
 function changed(){
-  if(TEACHER)pushRed();else if(SHOW)save(K.show,SHOWINK);else{TOUCHED[P(idx)]=1;saveWork();render();liveTouch();autoSave();}
+  if(TEACHER)pushRed();else if(SHOW)save(K.show,SHOWINK);else{TOUCHED[P(idx)]=1;pend(P(idx),true);saveWork();render();liveTouch();autoSave();}
 }
 let curS=null,lasso=null,drag=null,pinch=null,SEL=null;
 const fingersDown=new Set();               // touch pointers on the sheet: a second finger means pinch, not ink
