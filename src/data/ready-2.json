@@ -1,0 +1,335 @@
+{
+ "title": "เช็คความพร้อมสอบเข้า ม.4 (ฟิสิกส์) ชุดที่ 2",
+ "questions": [
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "โคมไฟแขวนนิ่งอยู่กับเชือกที่ผูกติดเพดาน แรงใดเป็นแรงปฏิกิริยาคู่กับ “แรงที่เชือกดึงโคมไฟขึ้น”",
+   "options": [
+    "น้ำหนักของโคมไฟ",
+    "แรงที่โคมไฟดึงดูดโลก",
+    "แรงที่เพดานดึงเชือกขึ้น",
+    "แรงที่โคมไฟดึงเชือกลง"
+   ]
+  },
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "แผ่นอะลูมิเนียมและแผ่นไม้วางอยู่ในตู้อบ 60 °C มาหลายชั่วโมง เมื่อเปิดตู้แล้วใช้นิ้วแตะ จะรู้สึกว่าแผ่นอะลูมิเนียมร้อนกว่า เพราะเหตุใด",
+   "options": [
+    "อะลูมิเนียมมีอุณหภูมิสูงกว่าไม้",
+    "ไม้มีความเย็นซึ่งไหลเข้าสู่นิ้ว",
+    "อะลูมิเนียมสร้างความร้อนเพิ่มขึ้นเองได้",
+    "อะลูมิเนียมนำความร้อนเข้าสู่นิ้วได้เร็วกว่าไม้"
+   ]
+  },
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "วางเก้าอี้หน้ากระจกเงาราบ ห่างจากกระจก 1.2 m แล้วเลื่อนเก้าอี้ออกห่างจากกระจกอีก 0.6 m ขณะนี้เก้าอี้อยู่ห่างจากภาพของมันเท่าใด",
+   "options": [
+    "3.6 m",
+    "3.0 m",
+    "1.8 m",
+    "1.2 m"
+   ]
+  },
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "ร้านซักรีดใช้เตารีด 2,500 W วันละ 2 ชั่วโมง เดือนนี้เปิดร้าน 20 วัน ถ้าค่าไฟหน่วยละ 5 บาท ค่าไฟของเตารีดเดือนนี้เป็นเท่าใด",
+   "options": [
+    "500 บาท",
+    "200 บาท",
+    "100 บาท",
+    "25 บาท"
+   ]
+  },
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "ไม้กระดกสม่ำเสมอมีจุดหมุนอยู่ตรงกลาง น้องมวล 40 kg นั่งห่างจุดหมุน 1.5 m พี่มวล 60 kg ต้องนั่งอีกฝั่งห่างจุดหมุนเท่าใด ไม้กระดกจึงสมดุล",
+   "options": [
+    "2.25 m",
+    "1.5 m",
+    "1 m",
+    "0.5 m"
+   ]
+  },
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "แม่ค้าถือตะกร้ามวล 8 kg ขึ้นบันไดสูง 4 m แล้วเดินต่อบนพื้นราบ 15 m ด้วยความเร็วคงตัว งานที่ทำต้านแรงโน้มถ่วงของตะกร้าทั้งหมดเป็นเท่าใด <small>(g = 10 m/s²)</small>",
+   "options": [
+    "0 J",
+    "320 J",
+    "1,200 J",
+    "1,520 J"
+   ]
+  },
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "หลอดแก้วสามรูปทรงต่อถึงกันที่ก้นและมีน้ำอยู่ จุด X, Y, Z อยู่ในระดับเดียวกันดังรูป ความดันของน้ำที่จุดทั้งสามเป็นอย่างไร<svg class=\"fig\" viewBox=\"0 0 360 162\" role=\"img\" aria-label=\"หลอดสามรูปทรงต่อถึงกันที่ก้น จุด X Y Z อยู่ระดับเดียวกัน\" fill=\"none\" stroke=\"#14213d\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"display:block;width:100%;max-width:389px;height:auto;margin:12px auto\"><path d=\"M30 40 L30 150 L330 150 L330 130 L304 130 L286 40 L248 40 L230 130 L188 130 L188 40 L168 40 L168 130 L118 130 L118 40 Z\" fill=\"#cfe3ff\" stroke=\"none\"/><polyline points=\"30,20 30,150 330,150 330,130 304,130 282,20\"/><polyline points=\"252,20 230,130 188,130 188,20\"/><polyline points=\"168,20 168,130 118,130 118,20\"/><line x1=\"12\" y1=\"40\" x2=\"348\" y2=\"40\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><line x1=\"12\" y1=\"110\" x2=\"348\" y2=\"110\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><circle cx=\"74\" cy=\"110\" r=\"3.2\" fill=\"#14213d\" stroke=\"none\"/><text x=\"74\" y=\"100\" text-anchor=\"middle\" font-size=\"14\" fill=\"#14213d\" stroke=\"none\">X</text><circle cx=\"178\" cy=\"110\" r=\"3.2\" fill=\"#14213d\" stroke=\"none\"/><text x=\"178\" y=\"100\" text-anchor=\"middle\" font-size=\"14\" fill=\"#14213d\" stroke=\"none\">Y</text><circle cx=\"267\" cy=\"110\" r=\"3.2\" fill=\"#14213d\" stroke=\"none\"/><text x=\"267\" y=\"100\" text-anchor=\"middle\" font-size=\"14\" fill=\"#14213d\" stroke=\"none\">Z</text></svg>",
+   "options": [
+    "X มากที่สุด เพราะหลอดนี้มีน้ำมากที่สุด",
+    "Y มากที่สุด เพราะหลอดแคบและผนังตั้งตรง",
+    "Z มากที่สุด เพราะหลอดบานออกที่ก้น",
+    "เท่ากันทั้งสามจุด"
+   ]
+  },
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "รถไฟฟ้าวิ่งในแนวตรงจากสถานีหนึ่งไปหยุดที่สถานีถัดไป ความเร็วเป็นไปตามกราฟ สองสถานีห่างกันเท่าใด<svg class=\"fig\" viewBox=\"0 0 360 232\" role=\"img\" aria-label=\"กราฟความเร็วกับเวลา\" fill=\"none\" stroke=\"#14213d\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"display:block;width:100%;max-width:389px;height:auto;margin:12px auto\"><text x=\"46\" y=\"195\" text-anchor=\"end\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">0</text><line x1=\"54\" y1=\"57.82608695652175\" x2=\"318\" y2=\"57.82608695652175\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><text x=\"46\" y=\"62.82608695652175\" text-anchor=\"end\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">20</text><line x1=\"155.53846153846155\" y1=\"190\" x2=\"155.53846153846155\" y2=\"38\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><text x=\"155.53846153846155\" y=\"207\" text-anchor=\"middle\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">5</text><line x1=\"216.46153846153848\" y1=\"190\" x2=\"216.46153846153848\" y2=\"38\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><text x=\"216.46153846153848\" y=\"207\" text-anchor=\"middle\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">8</text><line x1=\"297.69230769230774\" y1=\"190\" x2=\"297.69230769230774\" y2=\"38\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><text x=\"297.69230769230774\" y=\"207\" text-anchor=\"middle\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">12</text><line x1=\"54\" y1=\"190\" x2=\"334.0\" y2=\"190.0\" stroke=\"#14213d\"/><polygon points=\"340,190 331.9,186.1 331.9,193.9\" fill=\"#14213d\" stroke=\"none\"/><line x1=\"54\" y1=\"190\" x2=\"54.0\" y2=\"26.0\" stroke=\"#14213d\"/><polygon points=\"54,20 50.1,28.1 57.9,28.1\" fill=\"#14213d\" stroke=\"none\"/><polyline points=\"54.0,190.0 155.5,57.8 216.5,57.8 297.7,190.0\" stroke=\"#2457d6\" stroke-width=\"3\" /><text x=\"62\" y=\"20\" text-anchor=\"start\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">ความเร็ว (m/s)</text><text x=\"330\" y=\"226\" text-anchor=\"end\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">เวลา (s)</text></svg>",
+   "options": [
+    "60 m",
+    "100 m",
+    "110 m",
+    "150 m"
+   ]
+  },
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "ต้องการทำให้น้ำแข็ง 50 g ที่ 0 °C กลายเป็นน้ำอุ่น 60 °C ต้องใช้ความร้อนเท่าใด<br><small>(ความร้อนแฝงของการหลอมเหลว 80 cal/g, ความร้อนจำเพาะของน้ำ 1 cal/g·°C)</small>",
+   "options": [
+    "9 kcal",
+    "7 kcal",
+    "4 kcal",
+    "3 kcal"
+   ]
+  },
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "แสงจากไฟใต้สระน้ำเดินทางเฉียงกับผิวน้ำ แล้วหักเหออกสู่อากาศ ข้อใดถูกต้อง",
+   "options": [
+    "ความเร็วเพิ่มขึ้น ความถี่เท่าเดิม รังสีเบนออกจากเส้นปกติ",
+    "ความเร็วเพิ่มขึ้น ความถี่เพิ่มขึ้น รังสีเบนออกจากเส้นปกติ",
+    "ความเร็วลดลง ความถี่เท่าเดิม รังสีเบนเข้าหาเส้นปกติ",
+    "ความเร็วเพิ่มขึ้น ความถี่เท่าเดิม รังสีเบนเข้าหาเส้นปกติ"
+   ]
+  },
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "ลวดเส้นหนึ่งยาว L เส้นผ่านศูนย์กลาง d มีความต้านทาน R ลวดชนิดเดียวกันอีกเส้นยาว L/3 เส้นผ่านศูนย์กลาง d/3 มีความต้านทานเท่าใด",
+   "options": [
+    "R/27",
+    "R/3",
+    "R",
+    "3R"
+   ]
+  },
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "เครื่องอัดไฮดรอลิกมีลูกสูบเล็กพื้นที่ 15 cm² และลูกสูบใหญ่พื้นที่ 600 cm² ถ้าออกแรงกดลูกสูบเล็ก 300 N ลูกสูบใหญ่ยกของหนักได้มากที่สุดเท่าใด",
+   "options": [
+    "12,000 N",
+    "4,500 N",
+    "300 N",
+    "7.5 N"
+   ]
+  },
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "คานสม่ำเสมอยาว 5 m หนัก 60 N วางบนจุดหมุนที่ห่างจากปลายขวา 1 m ต้องแขวนน้ำหนัก W ที่ปลายขวาเท่าใด คานจึงสมดุลในแนวระดับ<svg class=\"fig\" viewBox=\"0 0 370 160\" role=\"img\" aria-label=\"คานยาว 5 เมตร จุดหมุนห่างปลายขวา 1 เมตร\" fill=\"none\" stroke=\"#14213d\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"display:block;width:100%;max-width:400px;height:auto;margin:12px auto\"><rect x=\"30\" y=\"62\" width=\"300\" height=\"12\" fill=\"#e3ebfc\"/><polygon points=\"270,74 256,102 284,102\" fill=\"#b9c2d4\"/><line x1=\"240\" y1=\"102\" x2=\"300\" y2=\"102\" /><line x1=\"327\" y1=\"74\" x2=\"327\" y2=\"104\" /><rect x=\"312\" y=\"104\" width=\"30\" height=\"26\" fill=\"#ffe066\"/><text x=\"327\" y=\"122\" text-anchor=\"middle\" font-size=\"15\" fill=\"#14213d\" stroke=\"none\">W</text><line x1=\"33\" y1=\"40\" x2=\"33\" y2=\"56\" stroke-width=\"1.4\"/><line x1=\"270\" y1=\"40\" x2=\"270\" y2=\"56\" stroke-width=\"1.4\"/><line x1=\"327\" y1=\"40\" x2=\"327\" y2=\"56\" stroke-width=\"1.4\"/><line x1=\"151.5\" y1=\"48\" x2=\"40.0\" y2=\"48.0\" stroke=\"#14213d\"/><polygon points=\"34,48 42.1,51.9 42.1,44.1\" fill=\"#14213d\" stroke=\"none\"/><line x1=\"151.5\" y1=\"48\" x2=\"263.0\" y2=\"48.0\" stroke=\"#14213d\"/><polygon points=\"269,48 260.9,44.1 260.9,51.9\" fill=\"#14213d\" stroke=\"none\"/><line x1=\"298.5\" y1=\"48\" x2=\"277.0\" y2=\"48.0\" stroke=\"#14213d\"/><polygon points=\"271,48 279.1,51.9 279.1,44.1\" fill=\"#14213d\" stroke=\"none\"/><line x1=\"298.5\" y1=\"48\" x2=\"320.0\" y2=\"48.0\" stroke=\"#14213d\"/><polygon points=\"326,48 317.9,44.1 317.9,51.9\" fill=\"#14213d\" stroke=\"none\"/><text x=\"152\" y=\"40\" text-anchor=\"middle\" font-size=\"15\" fill=\"#14213d\" stroke=\"none\">4 m</text><text x=\"299\" y=\"40\" text-anchor=\"middle\" font-size=\"15\" fill=\"#14213d\" stroke=\"none\">1 m</text></svg>",
+   "options": [
+    "30 N",
+    "90 N",
+    "150 N",
+    "240 N"
+   ]
+  },
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "ผลักกล่องให้ไถลบนพื้นฝืดแล้วปล่อย ถ้าอัตราเร็วขณะปล่อยเป็น 2 m/s กล่องไถลไปได้ 0.5 m ก่อนหยุด ถ้าอัตราเร็วขณะปล่อยเป็น 6 m/s และแรงเสียดทานเท่าเดิม กล่องไถลไปได้ไกลเท่าใด",
+   "options": [
+    "0.5 m",
+    "1.5 m",
+    "4.5 m",
+    "13.5 m"
+   ]
+  },
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "รถเข็นมวล 5 kg จอดนิ่งบนพื้นราบ ถูกผลักด้วยแรง 25 N ในแนวราบ โดยมีแรงต้านการเคลื่อนที่ 10 N ใน 6 วินาทีแรกรถเข็นเคลื่อนที่ได้ไกลเท่าใด",
+   "options": [
+    "108 m",
+    "90 m",
+    "54 m",
+    "18 m"
+   ]
+  },
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "ให้ความร้อนแก่ขี้ผึ้งแข็งมวล 0.5 kg ด้วยอัตราคงที่ 250 W ได้กราฟดังรูป ความร้อนแฝงของการหลอมเหลวของขี้ผึ้งนี้เป็นเท่าใด<svg class=\"fig\" viewBox=\"0 0 360 232\" role=\"img\" aria-label=\"กราฟอุณหภูมิกับเวลา\" fill=\"none\" stroke=\"#14213d\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"display:block;width:100%;max-width:389px;height:auto;margin:12px auto\"><text x=\"46\" y=\"195\" text-anchor=\"end\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">0</text><line x1=\"54\" y1=\"166.96969696969697\" x2=\"318\" y2=\"166.96969696969697\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><text x=\"46\" y=\"171.96969696969697\" text-anchor=\"end\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">20</text><line x1=\"54\" y1=\"109.3939393939394\" x2=\"318\" y2=\"109.3939393939394\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><text x=\"46\" y=\"114.3939393939394\" text-anchor=\"end\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">70</text><line x1=\"54\" y1=\"51.81818181818181\" x2=\"318\" y2=\"51.81818181818181\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><text x=\"46\" y=\"56.81818181818181\" text-anchor=\"end\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">120</text><line x1=\"106.10526315789474\" y1=\"190\" x2=\"106.10526315789474\" y2=\"38\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><text x=\"106.10526315789474\" y=\"207\" text-anchor=\"middle\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">3</text><line x1=\"245.05263157894737\" y1=\"190\" x2=\"245.05263157894737\" y2=\"38\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><text x=\"245.05263157894737\" y=\"207\" text-anchor=\"middle\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">11</text><line x1=\"297.15789473684214\" y1=\"190\" x2=\"297.15789473684214\" y2=\"38\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><text x=\"297.15789473684214\" y=\"207\" text-anchor=\"middle\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">14</text><line x1=\"54\" y1=\"190\" x2=\"334.0\" y2=\"190.0\" stroke=\"#14213d\"/><polygon points=\"340,190 331.9,186.1 331.9,193.9\" fill=\"#14213d\" stroke=\"none\"/><line x1=\"54\" y1=\"190\" x2=\"54.0\" y2=\"26.0\" stroke=\"#14213d\"/><polygon points=\"54,20 50.1,28.1 57.9,28.1\" fill=\"#14213d\" stroke=\"none\"/><polyline points=\"54.0,167.0 106.1,109.4 245.1,109.4 297.2,51.8\" stroke=\"#2457d6\" stroke-width=\"3\" /><text x=\"62\" y=\"20\" text-anchor=\"start\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">อุณหภูมิ (°C)</text><text x=\"330\" y=\"226\" text-anchor=\"end\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">เวลา (นาที)</text></svg>",
+   "options": [
+    "90 kJ/kg",
+    "240 kJ/kg",
+    "330 kJ/kg",
+    "420 kJ/kg"
+   ]
+  },
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "แท่งกำเนิดคลื่นในถาดน้ำเคาะผิวน้ำ 15 ครั้งใน 3 วินาที เกิดคลื่นผิวน้ำซึ่งมองจากด้านข้างได้ดังรูป คลื่นมีอัตราเร็วเท่าใด<svg class=\"fig\" viewBox=\"0 0 360 132\" role=\"img\" aria-label=\"คลื่นผิวน้ำสองลูกคลื่นยาว 6 เซนติเมตร\" fill=\"none\" stroke=\"#14213d\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"display:block;width:100%;max-width:389px;height:auto;margin:12px auto\"><line x1=\"20\" y1=\"62\" x2=\"342\" y2=\"62\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><polyline points=\"30.0,62.0 32.5,59.1 35.0,56.2 37.5,53.3 40.0,50.6 42.5,48.0 45.0,45.5 47.5,43.3 50.0,41.2 52.5,39.3 55.0,37.8 57.5,36.4 60.0,35.4 62.5,34.6 65.0,34.2 67.5,34.0 70.0,34.2 72.5,34.6 75.0,35.4 77.5,36.4 80.0,37.8 82.5,39.3 85.0,41.2 87.5,43.3 90.0,45.5 92.5,48.0 95.0,50.6 97.5,53.3 100.0,56.2 102.5,59.1 105.0,62.0 107.5,64.9 110.0,67.8 112.5,70.7 115.0,73.4 117.5,76.0 120.0,78.5 122.5,80.7 125.0,82.8 127.5,84.7 130.0,86.2 132.5,87.6 135.0,88.6 137.5,89.4 140.0,89.8 142.5,90.0 145.0,89.8 147.5,89.4 150.0,88.6 152.5,87.6 155.0,86.2 157.5,84.7 160.0,82.8 162.5,80.7 165.0,78.5 167.5,76.0 170.0,73.4 172.5,70.7 175.0,67.8 177.5,64.9 180.0,62.0 182.5,59.1 185.0,56.2 187.5,53.3 190.0,50.6 192.5,48.0 195.0,45.5 197.5,43.3 200.0,41.2 202.5,39.3 205.0,37.8 207.5,36.4 210.0,35.4 212.5,34.6 215.0,34.2 217.5,34.0 220.0,34.2 222.5,34.6 225.0,35.4 227.5,36.4 230.0,37.8 232.5,39.3 235.0,41.2 237.5,43.3 240.0,45.5 242.5,48.0 245.0,50.6 247.5,53.3 250.0,56.2 252.5,59.1 255.0,62.0 257.5,64.9 260.0,67.8 262.5,70.7 265.0,73.4 267.5,76.0 270.0,78.5 272.5,80.7 275.0,82.8 277.5,84.7 280.0,86.2 282.5,87.6 285.0,88.6 287.5,89.4 290.0,89.8 292.5,90.0 295.0,89.8 297.5,89.4 300.0,88.6 302.5,87.6 305.0,86.2 307.5,84.7 310.0,82.8 312.5,80.7 315.0,78.5 317.5,76.0 320.0,73.4 322.5,70.7 325.0,67.8 327.5,64.9 330.0,62.0\" stroke=\"#2457d6\" stroke-width=\"3\"/><line x1=\"30\" y1=\"62\" x2=\"30\" y2=\"116\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><line x1=\"330\" y1=\"62\" x2=\"330\" y2=\"116\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><line x1=\"180\" y1=\"110\" x2=\"36.0\" y2=\"110.0\" stroke=\"#14213d\"/><polygon points=\"30,110 38.1,113.9 38.1,106.1\" fill=\"#14213d\" stroke=\"none\"/><line x1=\"180\" y1=\"110\" x2=\"324.0\" y2=\"110.0\" stroke=\"#14213d\"/><polygon points=\"330,110 321.9,106.1 321.9,113.9\" fill=\"#14213d\" stroke=\"none\"/><rect x=\"155\" y=\"99\" width=\"50\" height=\"22\" fill=\"#fff\" stroke=\"none\"/><text x=\"180\" y=\"115\" text-anchor=\"middle\" font-size=\"15\" fill=\"#14213d\" stroke=\"none\">6 cm</text></svg>",
+   "options": [
+    "0.6 cm/s",
+    "9 cm/s",
+    "15 cm/s",
+    "30 cm/s"
+   ]
+  },
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "จากวงจร กระแสที่ผ่านตัวต้านทาน 5 Ω เป็นเท่าใด<svg class=\"fig\" viewBox=\"0 0 340 185\" role=\"img\" aria-label=\"ตัวต้านทาน 20 โอห์มขนาน 5 โอห์ม ต่ออนุกรมกับ 2 โอห์ม แบตเตอรี่ 30 โวลต์\" fill=\"none\" stroke=\"#14213d\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"display:block;width:100%;max-width:367px;height:auto;margin:12px auto\"><polyline points=\"80,65 50,65 50,155 290,155 290,65 140,65\"/><line x1=\"80\" y1=\"35\" x2=\"80\" y2=\"97\" /><line x1=\"140\" y1=\"35\" x2=\"140\" y2=\"97\" /><line x1=\"80\" y1=\"35\" x2=\"140\" y2=\"35\" /><line x1=\"80\" y1=\"97\" x2=\"140\" y2=\"97\" /><circle cx=\"80\" cy=\"65\" r=\"3.2\" fill=\"#14213d\" stroke=\"none\"/><circle cx=\"140\" cy=\"65\" r=\"3.2\" fill=\"#14213d\" stroke=\"none\"/><rect x=\"88\" y=\"27\" width=\"44\" height=\"16\" fill=\"#fff\"/><text x=\"110\" y=\"23\" text-anchor=\"middle\" font-size=\"15\" fill=\"#14213d\" stroke=\"none\">20 Ω</text><rect x=\"88\" y=\"89\" width=\"44\" height=\"16\" fill=\"#fff\"/><text x=\"110\" y=\"123\" text-anchor=\"middle\" font-size=\"15\" fill=\"#14213d\" stroke=\"none\">5 Ω</text><rect x=\"198\" y=\"57\" width=\"44\" height=\"16\" fill=\"#fff\"/><text x=\"220\" y=\"51\" text-anchor=\"middle\" font-size=\"15\" fill=\"#14213d\" stroke=\"none\">2 Ω</text><rect x=\"165\" y=\"151\" width=\"10\" height=\"8\" fill=\"#fff\" stroke=\"none\"/><line x1=\"165\" y1=\"141\" x2=\"165\" y2=\"169\" /><line x1=\"175\" y1=\"148\" x2=\"175\" y2=\"162\" stroke-width=\"4\"/><text x=\"170\" y=\"136\" text-anchor=\"middle\" font-size=\"15\" fill=\"#14213d\" stroke=\"none\">30 V</text></svg>",
+   "options": [
+    "1 A",
+    "2.5 A",
+    "4 A",
+    "5 A"
+   ]
+  },
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "ใช้รอกเดี่ยวเคลื่อนที่ดังรูปยกวัตถุหนัก 260 N รอกหนัก 40 N เชือกเบาและไม่มีความฝืด ถ้าต้องการยกวัตถุขึ้น 3 m ด้วยความเร็วคงตัว ต้องดึงด้วยแรง F เท่าใด และดึงปลายเชือกเป็นระยะเท่าใด<svg class=\"fig\" viewBox=\"0 0 300 225\" role=\"img\" aria-label=\"รอกเดี่ยวเคลื่อนที่ ปลายเชือกข้างหนึ่งผูกเพดาน อีกข้างดึงขึ้น\" fill=\"none\" stroke=\"#14213d\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"display:block;width:100%;max-width:324px;height:auto;margin:12px auto\"><line x1=\"60\" y1=\"14\" x2=\"220\" y2=\"14\" stroke-width=\"4\"/><line x1=\"116\" y1=\"14\" x2=\"116\" y2=\"104\" /><path d=\"M116 104 A24 24 0 0 0 164 104\"/><circle cx=\"140\" cy=\"104\" r=\"22\" fill=\"#e3ebfc\"/><circle cx=\"140\" cy=\"104\" r=\"3.2\" fill=\"#14213d\" stroke=\"none\"/><line x1=\"164\" y1=\"104\" x2=\"164.0\" y2=\"42.0\" stroke=\"#2457d6\"/><polygon points=\"164,36 160.1,44.1 167.9,44.1\" fill=\"#2457d6\" stroke=\"none\"/><text x=\"174\" y=\"48\" text-anchor=\"start\" font-size=\"16\" fill=\"#2457d6\" stroke=\"none\">F</text><line x1=\"140\" y1=\"104\" x2=\"140\" y2=\"160\" /><rect x=\"108\" y=\"160\" width=\"64\" height=\"42\" fill=\"#ffe066\"/><text x=\"140\" y=\"186\" text-anchor=\"middle\" font-size=\"15\" fill=\"#14213d\" stroke=\"none\">260 N</text><text x=\"106\" y=\"112\" text-anchor=\"end\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">รอก 40 N</text></svg>",
+   "options": [
+    "150 N, 6 m",
+    "130 N, 6 m",
+    "150 N, 3 m",
+    "300 N, 3 m"
+   ]
+  },
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "ทุ่นอันหนึ่งลอยในน้ำจืดโดยจม 2/3 ของปริมาตร ถ้านำไปลอยในน้ำเกลือเข้มข้นที่มีความหนาแน่น 1.2 เท่าของน้ำจืด ทุ่นจะจมเป็นสัดส่วนเท่าใดของปริมาตร",
+   "options": [
+    "5/9",
+    "2/3",
+    "4/5",
+    "5/6"
+   ]
+  },
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "ปล่อยลูกตุ้มจากหยุดนิ่งที่จุด A ให้แกว่งผ่านจุดต่ำสุดไปถึงจุด B ดังรูป ไม่คิดแรงต้านอากาศ ที่จุด B ลูกตุ้มมีอัตราเร็วเท่าใด <small>(g = 10 m/s²)</small><svg class=\"fig\" viewBox=\"0 0 385 205\" role=\"img\" aria-label=\"ลูกตุ้มปล่อยจาก A สูง 1.25 เมตร ผ่าน B สูง 0.45 เมตร\" fill=\"none\" stroke=\"#14213d\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"display:block;width:100%;max-width:400px;height:auto;margin:12px auto\"><line x1=\"155\" y1=\"22\" x2=\"255\" y2=\"22\" stroke-width=\"4\"/><circle cx=\"205\" cy=\"22\" r=\"3.2\" fill=\"#14213d\" stroke=\"none\"/><line x1=\"205\" y1=\"22\" x2=\"64.05075469981216\" y2=\"73.3157894736842\" /><line x1=\"205\" y1=\"22\" x2=\"301.93180914059485\" y2=\"136.4736842105263\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><path d=\"M64.1 73.3 A150 150 0 0 0 301.9 136.5\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><line x1=\"40\" y1=\"172\" x2=\"370\" y2=\"172\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><circle cx=\"64.05075469981216\" cy=\"73.3157894736842\" r=\"9\" fill=\"#ffe066\"/><circle cx=\"301.93180914059485\" cy=\"136.4736842105263\" r=\"9\" fill=\"#fff\"/><text x=\"64.05075469981216\" y=\"57.315789473684205\" text-anchor=\"middle\" font-size=\"15\" fill=\"#14213d\" stroke=\"none\">A</text><text x=\"317.93180914059485\" y=\"128.4736842105263\" text-anchor=\"start\" font-size=\"15\" fill=\"#14213d\" stroke=\"none\">B</text><line x1=\"64.05075469981216\" y1=\"128.1578947368421\" x2=\"64.1\" y2=\"90.3\" stroke=\"#14213d\"/><polygon points=\"64.05075469981216,84.3157894736842 60.1,92.4 68.0,92.4\" fill=\"#14213d\" stroke=\"none\"/><line x1=\"64.05075469981216\" y1=\"128.1578947368421\" x2=\"64.1\" y2=\"166.0\" stroke=\"#14213d\"/><polygon points=\"64.05075469981216,172 68.0,163.9 60.1,163.9\" fill=\"#14213d\" stroke=\"none\"/><text x=\"56.05075469981216\" y=\"132.6578947368421\" text-anchor=\"end\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">1.25 m</text><line x1=\"301.93180914059485\" y1=\"159.23684210526315\" x2=\"301.9\" y2=\"152.5\" stroke=\"#14213d\"/><polygon points=\"301.93180914059485,146.4736842105263 298.0,154.6 305.8,154.6\" fill=\"#14213d\" stroke=\"none\"/><line x1=\"301.93180914059485\" y1=\"159.23684210526315\" x2=\"301.9\" y2=\"166.0\" stroke=\"#14213d\"/><polygon points=\"301.93180914059485,172 305.8,163.9 298.0,163.9\" fill=\"#14213d\" stroke=\"none\"/><text x=\"311.93180914059485\" y=\"163.23684210526315\" text-anchor=\"start\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">0.45 m</text><text x=\"205\" y=\"194\" text-anchor=\"middle\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">ระดับจุดต่ำสุด</text></svg>",
+   "options": [
+    "3 m/s",
+    "4 m/s",
+    "5 m/s",
+    "16 m/s"
+   ]
+  },
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "หญิงมวล 60 kg ยืนบนเครื่องชั่งสปริงในลิฟต์ที่<b>กำลังเคลื่อนที่ลงและลดความเร็วลง</b>ด้วยอัตรา 3 m/s² เครื่องชั่งอ่านแรงได้เท่าใด <small>(g = 10 m/s²)</small>",
+   "options": [
+    "180 N",
+    "420 N",
+    "600 N",
+    "780 N"
+   ]
+  },
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "ใส่น้ำแข็ง 200 g ที่ 0 °C ลงในน้ำ 800 g ที่ 45 °C ในกระติกที่เป็นฉนวน อุณหภูมิสุดท้ายเป็นเท่าใด<br><small>(ความร้อนแฝงของการหลอมเหลว 80 cal/g, ความร้อนจำเพาะของน้ำ 1 cal/g·°C, ไม่คิดความร้อนของกระติก)</small>",
+   "options": [
+    "0 °C",
+    "20 °C",
+    "22.5 °C",
+    "36 °C"
+   ]
+  },
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "หลอด X, Y, Z เหมือนกันทุกประการ ต่อกับแบตเตอรี่ที่ไม่มีความต้านทานภายในดังรูป เดิมหลอด Z ขาดอยู่ เมื่อเปลี่ยนหลอด Z ใหม่จนติด หลอด X และ Y จะสว่างอย่างไรเมื่อเทียบกับตอนที่ Z ขาด<svg class=\"fig\" viewBox=\"0 0 340 195\" role=\"img\" aria-label=\"หลอด Y ขนานหลอด Z แล้วต่ออนุกรมกับหลอด X\" fill=\"none\" stroke=\"#14213d\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"display:block;width:100%;max-width:367px;height:auto;margin:12px auto\"><polyline points=\"90,75 50,75 50,165 285,165 285,75 150,75\"/><line x1=\"90\" y1=\"40\" x2=\"90\" y2=\"110\" /><line x1=\"150\" y1=\"40\" x2=\"150\" y2=\"110\" /><line x1=\"90\" y1=\"40\" x2=\"150\" y2=\"40\" /><line x1=\"90\" y1=\"110\" x2=\"150\" y2=\"110\" /><circle cx=\"90\" cy=\"75\" r=\"3.2\" fill=\"#14213d\" stroke=\"none\"/><circle cx=\"150\" cy=\"75\" r=\"3.2\" fill=\"#14213d\" stroke=\"none\"/><circle cx=\"120\" cy=\"40\" r=\"14\" fill=\"#fff\"/><line x1=\"110.1\" y1=\"30.1\" x2=\"129.9\" y2=\"49.9\" /><line x1=\"110.1\" y1=\"49.9\" x2=\"129.9\" y2=\"30.1\" /><text x=\"120\" y=\"20\" text-anchor=\"middle\" font-size=\"15\" fill=\"#14213d\" stroke=\"none\">Y</text><circle cx=\"120\" cy=\"110\" r=\"14\" fill=\"#fff\"/><line x1=\"110.1\" y1=\"100.1\" x2=\"129.9\" y2=\"119.9\" /><line x1=\"110.1\" y1=\"119.9\" x2=\"129.9\" y2=\"100.1\" /><text x=\"120\" y=\"142\" text-anchor=\"middle\" font-size=\"15\" fill=\"#14213d\" stroke=\"none\">Z</text><circle cx=\"220\" cy=\"75\" r=\"14\" fill=\"#fff\"/><line x1=\"210.1\" y1=\"65.1\" x2=\"229.9\" y2=\"84.9\" /><line x1=\"210.1\" y1=\"84.9\" x2=\"229.9\" y2=\"65.1\" /><text x=\"220\" y=\"55\" text-anchor=\"middle\" font-size=\"15\" fill=\"#14213d\" stroke=\"none\">X</text><rect x=\"165\" y=\"161\" width=\"10\" height=\"8\" fill=\"#fff\" stroke=\"none\"/><line x1=\"165\" y1=\"151\" x2=\"165\" y2=\"179\" /><line x1=\"175\" y1=\"158\" x2=\"175\" y2=\"172\" stroke-width=\"4\"/></svg>",
+   "options": [
+    "X สว่างเท่าเดิม Y สว่างน้อยลง",
+    "X สว่างน้อยลง Y สว่างน้อยลง",
+    "X สว่างขึ้น Y สว่างน้อยลง",
+    "X สว่างขึ้น Y สว่างขึ้น"
+   ]
+  },
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "คนงานออกแรง 200 N ขนานกับแผ่นไม้พาดยาว 4 m เข็นถังหนัก 500 N ขึ้นรถบรรทุกที่สูง 1.2 m ด้วยความเร็วคงตัว แผ่นไม้พาดนี้มีประสิทธิภาพเท่าใด",
+   "options": [
+    "133%",
+    "75%",
+    "40%",
+    "30%"
+   ]
+  },
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "ลิฟต์ขนของใช้มอเตอร์ที่มีประสิทธิภาพ 75% ยกของมวลรวม 150 kg ขึ้นสูง 12 m ด้วยความเร็วคงตัวในครึ่งนาที มอเตอร์ต้องใช้กำลังไฟฟ้าเท่าใด <small>(g = 10 m/s²)</small>",
+   "options": [
+    "450 W",
+    "600 W",
+    "800 W",
+    "48,000 W"
+   ]
+  },
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "ลัง 6 kg และ 4 kg วางชิดกันบนพื้นลื่น ออกแรง 30 N ผลักลัง 4 kg ไปทางซ้ายดังรูป ลังทั้งสองดันกันด้วยแรงเท่าใด<svg class=\"fig\" viewBox=\"0 0 340 115\" role=\"img\" aria-label=\"กล่อง 6 กิโลกรัมชิดกล่อง 4 กิโลกรัม ถูกผลักจากด้านขวา\" fill=\"none\" stroke=\"#14213d\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"display:block;width:100%;max-width:367px;height:auto;margin:12px auto\"><line x1=\"20\" y1=\"92\" x2=\"320\" y2=\"92\" /><line x1=\"28\" y1=\"92\" x2=\"21\" y2=\"99\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"40\" y1=\"92\" x2=\"33\" y2=\"99\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"52\" y1=\"92\" x2=\"45\" y2=\"99\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"64\" y1=\"92\" x2=\"57\" y2=\"99\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"76\" y1=\"92\" x2=\"69\" y2=\"99\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"88\" y1=\"92\" x2=\"81\" y2=\"99\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"100\" y1=\"92\" x2=\"93\" y2=\"99\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"112\" y1=\"92\" x2=\"105\" y2=\"99\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"124\" y1=\"92\" x2=\"117\" y2=\"99\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"136\" y1=\"92\" x2=\"129\" y2=\"99\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"148\" y1=\"92\" x2=\"141\" y2=\"99\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"160\" y1=\"92\" x2=\"153\" y2=\"99\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"172\" y1=\"92\" x2=\"165\" y2=\"99\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"184\" y1=\"92\" x2=\"177\" y2=\"99\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"196\" y1=\"92\" x2=\"189\" y2=\"99\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"208\" y1=\"92\" x2=\"201\" y2=\"99\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"220\" y1=\"92\" x2=\"213\" y2=\"99\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"232\" y1=\"92\" x2=\"225\" y2=\"99\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"244\" y1=\"92\" x2=\"237\" y2=\"99\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"256\" y1=\"92\" x2=\"249\" y2=\"99\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"268\" y1=\"92\" x2=\"261\" y2=\"99\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"280\" y1=\"92\" x2=\"273\" y2=\"99\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"292\" y1=\"92\" x2=\"285\" y2=\"99\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"304\" y1=\"92\" x2=\"297\" y2=\"99\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><line x1=\"316\" y1=\"92\" x2=\"309\" y2=\"99\" stroke=\"#8a94ab\" stroke-width=\"1.2\"/><rect x=\"110\" y=\"38\" width=\"70\" height=\"54\" fill=\"#e3ebfc\"/><text x=\"145\" y=\"70\" text-anchor=\"middle\" font-size=\"15\" fill=\"#14213d\" stroke=\"none\">6 kg</text><rect x=\"180\" y=\"52\" width=\"50\" height=\"40\" fill=\"#ffe066\"/><text x=\"205\" y=\"77\" text-anchor=\"middle\" font-size=\"15\" fill=\"#14213d\" stroke=\"none\">4 kg</text><line x1=\"300\" y1=\"72\" x2=\"238.0\" y2=\"72.0\" stroke=\"#2457d6\"/><polygon points=\"232,72 240.1,75.9 240.1,68.1\" fill=\"#2457d6\" stroke=\"none\"/><text x=\"268\" y=\"62\" text-anchor=\"middle\" font-size=\"14\" fill=\"#2457d6\" stroke=\"none\">30 N</text></svg>",
+   "options": [
+    "12 N",
+    "15 N",
+    "18 N",
+    "30 N"
+   ]
+  },
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "วางเทียนไขหน้าเลนส์นูนความยาวโฟกัส 15 cm ห่างจากเลนส์ 60 cm ภาพที่เกิดขึ้นเป็นอย่างไร",
+   "options": [
+    "ภาพจริง หัวกลับ สูง 1/3 เท่าของเทียนไข ห่างเลนส์ 20 cm",
+    "ภาพเสมือน หัวตั้ง สูง 1/3 เท่าของเทียนไข ห่างเลนส์ 20 cm",
+    "ภาพจริง หัวกลับ สูงเท่าเทียนไข ห่างเลนส์ 30 cm",
+    "ภาพจริง หัวกลับ สูง 1/5 เท่าของเทียนไข ห่างเลนส์ 12 cm"
+   ]
+  },
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "บีกเกอร์ใส่น้ำวางบนเครื่องชั่ง อ่านได้ 800 g แขวนก้อนอะลูมิเนียม (Al) มวล 400 g ปริมาตร 150 cm³ ด้วยเชือกแล้วหย่อนลงจนจมมิดในน้ำ โดยไม่แตะก้นและน้ำไม่ล้น เครื่องชั่งอ่านได้เท่าใด<br><small>(ความหนาแน่นของน้ำ 1 g/cm³)</small><svg class=\"fig\" viewBox=\"0 0 330 235\" role=\"img\" aria-label=\"ก้อนอะลูมิเนียมแขวนจมมิดในบีกเกอร์น้ำบนเครื่องชั่ง\" fill=\"none\" stroke=\"#14213d\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"display:block;width:100%;max-width:356px;height:auto;margin:12px auto\"><line x1=\"110\" y1=\"14\" x2=\"190\" y2=\"14\" stroke-width=\"4\"/><line x1=\"150\" y1=\"14\" x2=\"150\" y2=\"98\" /><rect x=\"92\" y=\"72\" width=\"116\" height=\"104\" fill=\"#cfe3ff\" stroke=\"none\"/><polyline points=\"92,46 92,176 208,176 208,46\"/><line x1=\"150\" y1=\"72\" x2=\"150\" y2=\"98\" /><rect x=\"128\" y=\"98\" width=\"44\" height=\"36\" fill=\"#d7dce6\"/><text x=\"150\" y=\"121\" text-anchor=\"middle\" font-size=\"14\" fill=\"#14213d\" stroke=\"none\">Al</text><rect x=\"75\" y=\"178\" width=\"150\" height=\"34\" rx=\"6\" fill=\"#fff\"/><text x=\"150\" y=\"200\" text-anchor=\"middle\" font-size=\"13\" fill=\"#14213d\" stroke=\"none\">เครื่องชั่ง</text></svg>",
+   "options": [
+    "800 g",
+    "950 g",
+    "1,050 g",
+    "1,200 g"
+   ]
+  },
+  {
+   "label": "",
+   "kind": "mc",
+   "text": "แบตเตอรี่แรงเคลื่อนไฟฟ้า E ความต้านทานภายใน r ต่อกับตัวต้านทาน 4r ดังรูป โวลต์มิเตอร์ที่มีความต้านทานสูงมากต่อคร่อมขั้ว P และ Q ของแบตเตอรี่จะอ่านค่าได้เท่าใด<svg class=\"fig\" viewBox=\"0 0 330 180\" role=\"img\" aria-label=\"แบตเตอรี่ E ความต้านทานภายใน r ต่อกับตัวต้านทาน 4r ขั้ว P และ Q\" fill=\"none\" stroke=\"#14213d\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"display:block;width:100%;max-width:356px;height:auto;margin:12px auto\"><rect x=\"75\" y=\"98\" width=\"180\" height=\"58\" rx=\"8\" stroke=\"#8a94ab\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/><polyline points=\"75,130 40,130 40,45 290,45 290,130 255,130\"/><line x1=\"75\" y1=\"130\" x2=\"255\" y2=\"130\" /><rect x=\"120\" y=\"126\" width=\"10\" height=\"8\" fill=\"#fff\" stroke=\"none\"/><line x1=\"120\" y1=\"116\" x2=\"120\" y2=\"144\" /><line x1=\"130\" y1=\"123\" x2=\"130\" y2=\"137\" stroke-width=\"4\"/><text x=\"125\" y=\"90\" text-anchor=\"middle\" font-size=\"15\" fill=\"#14213d\" stroke=\"none\">E</text><rect x=\"178\" y=\"122\" width=\"44\" height=\"16\" fill=\"#fff\"/><text x=\"200\" y=\"118\" text-anchor=\"middle\" font-size=\"15\" fill=\"#14213d\" stroke=\"none\">r</text><rect x=\"143\" y=\"37\" width=\"44\" height=\"16\" fill=\"#fff\"/><text x=\"165\" y=\"31\" text-anchor=\"middle\" font-size=\"15\" fill=\"#14213d\" stroke=\"none\">4r</text><circle cx=\"75\" cy=\"130\" r=\"3.2\" fill=\"#14213d\" stroke=\"none\"/><circle cx=\"255\" cy=\"130\" r=\"3.2\" fill=\"#14213d\" stroke=\"none\"/><text x=\"66\" y=\"150\" text-anchor=\"end\" font-size=\"15\" fill=\"#14213d\" stroke=\"none\">P</text><text x=\"266\" y=\"150\" text-anchor=\"start\" font-size=\"15\" fill=\"#14213d\" stroke=\"none\">Q</text></svg>",
+   "options": [
+    "E",
+    "4E/5",
+    "E/4",
+    "E/5"
+   ]
+  }
+ ]
+}
