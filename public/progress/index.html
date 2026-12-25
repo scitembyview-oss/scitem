@@ -49,6 +49,32 @@
   .more .lab { min-width: 78px; color: var(--mute); font-size: 14px; }
   .more button.i { min-width: 48px; padding: 6px 8px; }
   .err { color: var(--no); }
+  .lv { display: inline-flex; gap: 2px; vertical-align: middle; margin-left: 6px; }
+  .lv i { width: 9px; height: 12px; border-radius: 2px; background: #E3E7EC; }
+  .lv.d1 i:nth-child(-n+1) { background: var(--fix); } .lv.d2 i:nth-child(-n+2) { background: var(--pass); } .lv.d3 i:nth-child(-n+3) { background: var(--fast); } .lv.d4 i { background: var(--done); }
+  .lock { display: inline-block; border: 1px solid var(--none); border-radius: 6px; padding: 0 7px; font-size: 13px; color: var(--mute); white-space: nowrap; }
+  .gate { background: #FFF7E8; border: 1px solid #F0D49A; border-radius: 10px; padding: 8px 12px; margin: 8px 0 0; font-size: 15px; }
+  .gate.open { background: #EDF7F0; border-color: #B7DDC4; }
+  .gate a, .fixway a { color: #1D5FA8; }
+  .fixway { font-size: 14px; margin: 6px 0 0; }
+  #pv { display: none; }
+  body.pv #who, body.pv #plan, body.pv .t, body.pv #counts, body.pv #list { display: none; }
+  body.pv #pv { display: block; }
+  body.pv h1 { display: none; }
+  .pvh { font-size: 24px; font-weight: 700; margin: 6px 0 2px; }
+  .pvsum { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0; }
+  .pvsum div { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  .pvsum b { display: block; font-size: 26px; line-height: 1.2; }
+  .pvleg { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; color: var(--mute); margin: 6px 0 4px; }
+  .pvleg span::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 5px; background: var(--c); }
+  .pvu { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 6px 16px 10px; margin: 12px 0; }
+  .pvu h2 { margin: 10px 0 4px; }
+  .pvr { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(120px, 220px) 190px; gap: 4px 14px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+  .pvb { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }
+  .pvb i { height: 14px; border-radius: 4px; background: #E3E7EC; }
+  .pvb i.on { background: var(--c); }
+  .pvl { font-size: 14px; font-weight: 600; color: var(--c); }
+  @media (max-width: 760px) { .pvr { grid-template-columns: 1fr 1fr; } .pvr > span:first-child { grid-column: 1 / -1; } }
   @media (max-width: 760px) { details.sk > summary { grid-template-columns: 30px 1fr auto; } .dots, .need { grid-column: 2 / -1; } }
 </style>
 </head>
@@ -64,22 +90,25 @@
   <div id="app" hidden>
     <div id="who"></div>
     <section class="plan" id="plan"></section>
-    <div class="bar">
+    <div class="bar t">
       <button id="ref">โหลดผลใหม่</button>
       <button id="copyT">คัดลอกสรุปของครู</button>
       <button id="copyP">คัดลอกข้อความถึงผู้ปกครอง</button>
+      <button id="pvOn">เปิดมุมมองให้ผู้ปกครองดู</button>
       <span class="hint" id="stamp"></span>
     </div>
     <div class="counts" id="counts"></div>
     <div id="list"></div>
-    <p class="hint">จุดคือ 10 ข้อล่าสุดที่ตอบครั้งแรก: เขียวทึบ = ถูก, วงแดง = ผิด, สี่เหลี่ยม = ข้อยาก แตะที่ทักษะเพื่อบันทึกการบ้านและติ๊กผลของครู</p>
+    <div id="pv"></div>
+    <p class="hint t">แถบ 4 ช่องข้างสถานะคือระดับความลึก: 1 กำลังปูพื้น, 2 ทำโจทย์พื้นฐานได้ (ผ่านด่าน ปลดล็อกเรื่องถัดไป), 3 วิเคราะห์โจทย์ยากได้, 4 เข้าใจจริง</p>
+    <p class="hint t">จุดคือ 10 ข้อล่าสุดที่ตอบครั้งแรก: เขียวทึบ = ถูก, วงแดง = ผิด, สี่เหลี่ยม = ข้อยาก แตะที่ทักษะเพื่อบันทึกการบ้านและติ๊กผลของครู</p>
   </div>
 </main>
 <script src="map.js"></script>
 <script src="rules.js"></script>
 <script>
 /* Mastery page. Reads live/<cls>pr (self practice) + live/<cls> + back/<cls> (class) of the rooms in map.js, judges each skill with rules.js.
-   Teacher's own marks: live/goprog1/p5 = {names: [..], shift, t: {skill: {ex, re, hw: {A1: {ok, at}}}}}. No student name in this file. */
+   Depth 0-4 + gate (prev/locked) + parent view (#parent, same login, no names, no answers). Teacher's own marks: live/goprog1/p5 = {names: [..], shift, t: {skill: {ex, re, hw: {A1: {ok, at}}}}}. No student name in this file. */
 var FB = { key: "AIzaSyClZhItG5C3aaz413ToeXPDKzh6Aw5y9CU", db: "https://scitem-live-default-rtdb.asia-southeast1.firebasedatabase.app" }; // = FIREBASE in src/data/catalog.ts
 var EMAIL = "teacher@scitem.net", AKEY = "goresults-auth", AUTH = null, RAW = {}, ME = { names: [], shift: 0, t: {} }, OPEN = {}, ST = {}, NAMES = {};
 var SK = [["Light", "L1", "แสงเดินทางเป็นเส้นตรง และเงา"], ["Light", "L2", "การสะท้อน"], ["Light", "L3", "การมองเห็น และวัสดุโปร่งใส ทึบแสง"], ["Light", "L4", "การหักเห"], ["Light", "L5", "แสงเป็นไฟฟ้า (โซลาร์เซลล์)"], ["Light", "L6", "แสงขาวและสี 7 สี"],
@@ -87,6 +116,17 @@ var SK = [["Light", "L1", "แสงเดินทางเป็นเส้�
   ["Forces", "F1", "ผลของแรง"], ["Forces", "F2", "แรงโน้มถ่วงและการตก"], ["Forces", "F3", "รวมแรงสองแรง"], ["Forces", "F4", "แรงเสียดทาน"], ["Forces", "F5", "ความดันอากาศ"], ["Forces", "F6", "ความดันของเหลว"], ["Forces", "F7", "แรงลอยตัว ลอยและจม"],
   ["รวม", "X1", "ทักษะนักวิทย์ (ทดลองยุติธรรม อ่านกราฟ)"], ["รวม", "X2", "คำศัพท์และการสะกด"]];
 var LABEL = { done: "ผ่านจริง", pass: "ผ่านรอบแรก", fast: "ทางด่วน", fix: "กำลังซ่อม", some: "รอผลเพิ่ม", none: "ยังไม่เคยวัด" };
+var LEVEL = ["ยังไม่เริ่ม", "กำลังปูพื้น", "ทำโจทย์พื้นฐานได้", "วิเคราะห์โจทย์ยากได้", "เข้าใจจริง จำได้ข้ามสัปดาห์"], LVC = ["var(--none)", "var(--fix)", "var(--pass)", "var(--fast)", "var(--done)"], BY = {};
+var REPAIR = { L1: "Repair L1 · Shadows", L2: "Repair L2 · Reflection", L3: "Repair L3 · How we see", L4: "Repair L4 · Refraction", L5: "Repair L5 · Solar cells", L6: "Repair L6 · Colours of light" };   // lessons of the Quick Check room
+/* gate: a topic opens when the topic before it in the same unit has reached depth 2 (basics solid) */
+function prev(id) { for (var i = 1; i < SK.length; i++) if (SK[i][1] === id) return SK[i - 1][0] === SK[i][0] && id[0] !== "X" ? SK[i - 1][1] : ""; return ""; }
+function locked(id) { var p = prev(id); return p && ST[p].depth < 2 ? p : ""; }
+function fixWay(id) {
+  var r = ST[id], n = (BY[id] || []).filter(function (x) { return x.kind === "fix"; }).length;
+  if (!r.n) return 'ทำเช็คก่อนสอน 3 ข้อใน <a href="' + CHECK + '">Quick Check</a> ก่อน';
+  if (REPAIR[id] && n < 5) return 'อธิบายใหม่อีกแบบ แล้วให้ทำ <a href="' + CHECK + '">Quick Check</a> ด่าน <b>' + REPAIR[id] + '</b> (คำอธิบายใหม่ + ข้อใหม่ 5 ข้อ)';
+  return (REPAIR[id] ? "ด่านซ่อมบนมือถือทำแล้วยังไม่ผ่าน: " : "") + "สอนใหม่ด้วยวิธีอื่น แล้วให้ทำแถว A ในใบการบ้าน 3 ข้อ (ข้อที่ยังไม่เคยทำ) แล้วกดบันทึกผลด้านล่าง";
+}
 var START = Date.UTC(2026, 11, 28, 12), WEEK = 7 * 864e5;   // Mon 28 Dec 2026 19:00 Bangkok
 var CHECK = "/check-go/", PLAN = [
   { re: "", check: "Check Light A และ Check Light B", teach: ["L2"], room: ["/light-m5-go/", "Light Mission 5 ด่าน 1"], hw: ["L1", "L2", "L3", "L6"], sheet: "Homework Light" },
@@ -163,9 +203,24 @@ function hwList() {
   return sk.length ? RULES.homework(sk, early, ST, ME.t) : [];
 }
 function hwText(list) { var g = {}, o = []; list.forEach(function (h) { if (!g[h.s]) { g[h.s] = []; o.push(h.s); } g[h.s].push(h.q); }); return o.map(function (s) { return [s, g[s].sort()]; }); }
+function gateBox(p) {
+  var need = []; p.teach.forEach(function (s) { var b = locked(s); if (b && need.indexOf(b) < 0 && p.teach.indexOf(b) < 0) need.push(b); });
+  if (!p.teach.filter(function (s) { return /^[LSF]/.test(s); }).length) return "";
+  if (!need.length) return '<div class="gate open"><b>ด่านก่อนสอน:</b> เปิดแล้ว สอนเรื่องใหม่ได้</div>';
+  return '<div class="gate"><b>ด่านก่อนสอน:</b> ยังไม่ปลดล็อกเรื่องใหม่ ต้องให้เรื่องก่อนหน้าถึงระดับ 2 ก่อน' + need.map(function (b) { return "<br><b>" + b + "</b> " + name(b) + (ST[b].n ? " (ข้อพื้นฐานล่าสุดถูก " + ST[b].basic + ")" : "") + ": " + fixWay(b); }).join("") + '</div>';
+}
+function drawPv() {
+  var n = [0, 0, 0, 0, 0]; SK.forEach(function (s) { n[ST[s[1]].depth]++; });
+  var h = '<div class="bar"><button id="pvOff">กลับมุมมองครู</button></div><div class="pvh">ความคืบหน้าวิทยาศาสตร์ ป.5 เทอม 2</div><p class="hint">ข้อมูลถึงวันที่ ' + new Date().toLocaleDateString("th-TH", { day: "numeric", month: "long", year: "numeric" }) + ' · วัดจากคำตอบครั้งแรกของข้อที่ไม่เคยเห็นเท่านั้น</p>' +
+    '<div class="pvsum"><div><b>' + (n[2] + n[3] + n[4]) + ' / ' + SK.length + '</b>หัวข้อที่ผ่านด่านพื้นฐานแล้ว</div><div><b>' + (n[3] + n[4]) + '</b>หัวข้อที่วิเคราะห์โจทย์ยากได้</div><div><b>' + n[4] + '</b>หัวข้อที่เข้าใจจริง</div><div><b>' + n[1] + '</b>หัวข้อที่กำลังฝึก</div></div>' +
+    '<div class="pvleg">' + [1, 2, 3, 4].map(function (k) { return '<span style="--c:' + LVC[k] + '">ระดับ ' + k + " " + LEVEL[k] + '</span>'; }).join("") + '</div>', g = "";
+  SK.forEach(function (s) { var d = ST[s[1]].depth; if (s[0] !== g) { h += (g ? "</div>" : "") + '<div class="pvu"><h2>' + s[0] + '</h2>'; g = s[0]; }
+    h += '<div class="pvr" style="--c:' + LVC[d] + '"><span>' + s[2] + '</span><span class="pvb">' + [1, 2, 3, 4].map(function (k) { return '<i class="' + (k <= d ? "on" : "") + '"></i>'; }).join("") + '</span><span class="pvl">' + (d ? "ระดับ " + d + " " : "") + LEVEL[d] + '</span></div>'; });
+  $("pv").innerHTML = h + '</div><p class="hint">หัวข้อใหม่จะเปิดเมื่อหัวข้อก่อนหน้าถึงระดับ 2 และจะนับว่าเข้าใจจริงเมื่ออธิบายด้วยคำของตัวเองได้ และยังตอบถูกเมื่อเช็คซ้ำในสัปดาห์ถัดไป</p>';
+}
 function draw() {
   if (!ME.names.length) collect();
-  var by = collect(); SK.forEach(function (s) { ST[s[1]] = RULES.judge(by[s[1]] || [], ME.t[s[1]]); });
+  var by = BY = collect(); SK.forEach(function (s) { ST[s[1]] = RULES.judge(by[s[1]] || [], ME.t[s[1]]); });
   var ns = Object.keys(NAMES).sort(function (a, b) { return NAMES[b] - NAMES[a]; }); ME.names.forEach(function (n) { if (ns.indexOf(n) < 0) ns.push(n); });
   $("who").innerHTML = '<details ' + (ME.names.length && !OPEN.who ? "" : "open") + ' data-id="who"><summary class="hint" style="cursor:pointer">' + (ME.names.length ? "ดูผลของ: " + esc(ME.names.join(", ")) + " (แตะเพื่อเปลี่ยน)" : "เลือกชื่อที่น้องใช้ในมือถือ เลือกได้หลายชื่อถ้าน้องเคยพิมพ์ไม่เหมือนกัน") + '</summary><div class="bar">' +
     (ns.length ? ns.map(function (n) { return '<button data-n="' + esc(n) + '" class="' + (ME.names.indexOf(n) >= 0 ? "on" : "") + '">' + esc(n) + '</button>'; }).join("") : '<span class="hint">ยังไม่มีชื่อในระบบ ให้น้องเปิด scitem.net/check-go/ แล้วตอบ 1 ข้อก่อน</span>') + '</div></details>';
@@ -173,19 +228,20 @@ function draw() {
   $("plan").innerHTML = '<h2>คาบ' + new Date(c.at).toLocaleDateString("th-TH", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Bangkok" }) + '</h2><dl>' +
     (p.re ? '<dt>ต้นคาบ</dt><dd><a href="' + CHECK + '">Quick Check</a> ด่าน ' + p.re + ' (5 ข้อ 5 นาที)</dd>' : "") +
     (p.check ? '<dt>เช็คก่อนสอน</dt><dd><a href="' + CHECK + '">Quick Check</a> ด่าน ' + p.check + '</dd>' : "") +
-    '<dt>สอน</dt><dd>' + (p.text || p.teach.map(function (s) { return s + " " + name(s) + (ST[s].st === "fast" ? " (ทางด่วน: ข้ามไปข้อบอส)" : /pass|done/.test(ST[s].st) ? " (ผ่านแล้ว: ข้ามได้)" : ""); }).join(", ")) + (p.room ? ' · <a href="' + p.room[0] + '">' + p.room[1] + '</a>' : "") + '</dd>' +
+    '<dt>สอน</dt><dd>' + (p.text || p.teach.map(function (s) { return s + " " + name(s) + (locked(s) ? ' <span class="lock">ล็อก รอ ' + locked(s) + '</span>' : "") + (ST[s].st === "fast" ? " (ทางด่วน: ข้ามไปข้อบอส)" : /pass|done/.test(ST[s].st) ? " (ผ่านแล้ว: ข้ามได้)" : ""); }).join(", ")) + (p.room ? ' · <a href="' + p.room[0] + '">' + p.room[1] + '</a>' : "") + '</dd>' +
     '<dt>การบ้าน</dt><dd>' + (hw.length ? (p.sheet || "ใบการบ้านเมนู") + " วงข้อเหล่านี้: " + hw.map(function (x) { return "<br><b>" + x[0] + "</b> " + x[1].map(function (q) { return '<span class="q">' + q + '</span>'; }).join(""); }).join("") : esc(p.hwText || "ตามผล")) + '</dd></dl>' +
-    '<div class="bar"><button id="sh1">น้องขาดคาบ เลื่อนแผน 1 สัปดาห์</button>' + (ME.shift ? '<button id="sh0">ยกเลิกเลื่อน</button><span class="hint">เลื่อนไปแล้ว ' + ME.shift + ' สัปดาห์</span>' : "") + '</div>';
+    gateBox(p) + '<div class="bar"><button id="sh1">น้องขาดคาบ เลื่อนแผน 1 สัปดาห์</button>' + (ME.shift ? '<button id="sh0">ยกเลิกเลื่อน</button><span class="hint">เลื่อนไปแล้ว ' + ME.shift + ' สัปดาห์</span>' : "") + '</div>';
   var cnt = {}; SK.forEach(function (s) { var k = ST[s[1]].st; cnt[k] = (cnt[k] || 0) + 1; });
   $("counts").innerHTML = Object.keys(LABEL).map(function (k) { return '<span><span class="st ' + k + '">' + LABEL[k] + '</span> ' + (cnt[k] || 0) + '</span>'; }).join("");
   var g = "", h = ""; SK.forEach(function (s) {
     var id = s[1], r = ST[id], t = ME.t[id] || {}, hwk = t.hw || {}; if (s[0] !== g) { g = s[0]; h += "<h2>" + g + "</h2>"; }
-    h += '<details class="sk" data-id="' + id + '"' + (OPEN[id] ? " open" : "") + '><summary><span class="code">' + id + '</span><span>' + s[2] + '</span><span><span class="st ' + r.st + '">' + LABEL[r.st] + '</span></span><span class="dots" title="10 ข้อล่าสุด">' +
-      r.last.map(function (x) { return '<i class="' + (x.ok ? "y" : "") + (x.lv === 3 ? " h" : "") + '"></i>'; }).join("") + (r.last.length ? '<span class="need">&nbsp;' + r.ok10 + "/" + r.last.length + '</span>' : "") + '</span><span class="need">' + r.need + '</span></summary><div class="more">' +
+    h += '<details class="sk" data-id="' + id + '"' + (OPEN[id] ? " open" : "") + '><summary><span class="code">' + id + '</span><span>' + s[2] + '</span><span><span class="st ' + r.st + '">' + LABEL[r.st] + '</span><span class="lv d' + r.depth + '" title="ระดับ ' + r.depth + " " + LEVEL[r.depth] + '"><i></i><i></i><i></i><i></i></span></span><span class="dots" title="10 ข้อล่าสุด">' +
+      r.last.map(function (x) { return '<i class="' + (x.ok ? "y" : "") + (x.lv === 3 ? " h" : "") + '"></i>'; }).join("") + (r.last.length ? '<span class="need">&nbsp;' + r.ok10 + "/" + r.last.length + '</span>' : "") + '</span><span class="need">' + (locked(id) ? '<span class="lock">ล็อก รอ ' + locked(id) + '</span> ' : "") + r.need + '</span></summary><div class="more">' +
+      '<p class="fixway"><b>ระดับ ' + r.depth + "</b> " + LEVEL[r.depth] + (r.depth < 2 && id[0] !== "X" ? " · <b>ทางซ่อม:</b> " + fixWay(id) : r.depth === 2 ? " · ด่านพื้นฐานผ่านแล้ว ต่อด้วยข้อยาก (แถว B)" : "") + '</p>' +
       (id[0] !== "X" ? '<div class="bar"><span class="lab">การบ้าน</span>' + ["A1", "A2", "A3", "B1", "B2", "B3"].map(function (q) { var v = hwk[q]; return '<button class="i ' + (v ? (v.ok ? "on" : "bad") : "") + '" data-hw="' + id + "/" + q + '">' + q + (v ? (v.ok ? " ✓" : " ✗") : "") + '</button>'; }).join("") + '<span class="hint">แตะ 1 ครั้ง = ถูก, 2 ครั้ง = ผิด, 3 ครั้ง = ลบ</span></div>' : "") +
       '<div class="bar"><span class="lab">ครูติ๊ก</span><button data-t="' + id + '/ex" class="' + (t.ex ? "on" : "") + '">อธิบายเองได้</button><button data-t="' + id + '/re" class="' + (t.re ? "on" : "") + '">เช็คซ้ำผ่าน (ถามปากเปล่า)</button>' + (r.re && !t.re ? '<span class="hint">เช็คซ้ำในมือถือผ่านแล้ว</span>' : "") + '</div></div></details>';
   });
-  $("list").innerHTML = h;
+  $("list").innerHTML = h; drawPv();
   document.querySelectorAll("details[data-id]").forEach(function (d) { d.ontoggle = function () { OPEN[d.getAttribute("data-id")] = d.open; }; });
 }
 document.addEventListener("click", function (e) {
@@ -193,6 +249,7 @@ document.addEventListener("click", function (e) {
   if ((a = b.getAttribute("data-n")) !== null) { var i = ME.names.indexOf(a); OPEN.who = true; if (i < 0) ME.names.push(a); else ME.names.splice(i, 1); save("names", ME.names); draw(); }
   else if ((a = b.getAttribute("data-hw"))) { a = a.split("/"); var t = ME.t[a[0]] = ME.t[a[0]] || {}, w = t.hw = t.hw || {}, v = w[a[1]]; if (!v) w[a[1]] = { ok: 1, at: Date.now() }; else if (v.ok) v.ok = 0; else delete w[a[1]]; save("t/" + a[0] + "/hw/" + a[1], w[a[1]] || null); draw(); }
   else if ((a = b.getAttribute("data-t"))) { a = a.split("/"); var x = ME.t[a[0]] = ME.t[a[0]] || {}; if (x[a[1]]) delete x[a[1]]; else x[a[1]] = Date.now(); save("t/" + a[0] + "/" + a[1], x[a[1]] || null); draw(); }
+  else if (b.id === "pvOn" || b.id === "pvOff") { document.body.classList.toggle("pv", b.id === "pvOn"); location.hash = b.id === "pvOn" ? "parent" : ""; window.scrollTo(0, 0); }
   else if (b.id === "sh1" || b.id === "sh0") { ME.shift = b.id === "sh1" ? ME.shift + 1 : Math.max(0, ME.shift - 1); save("shift", ME.shift); draw(); }
 });
 function group(ks) { return SK.filter(function (s) { return ks.indexOf(ST[s[1]].st) >= 0; }); }
@@ -211,6 +268,7 @@ function copy(b, s) { var o = b.textContent, done = function (m) { b.textContent
 $("copyT").onclick = function () { copy(this, sumT()); }; $("copyP").onclick = function () { copy(this, sumP()); };
 $("ref").onclick = function () { load(); }; $("go").onclick = login; $("pw").onkeydown = function (e) { if (e.key === "Enter") login(); };
 setInterval(function () { if (!$("app").hidden && document.visibilityState === "visible") load(true); }, 20000);
+if (location.hash === "#parent") document.body.classList.add("pv");
 load();
 </script>
 </body>

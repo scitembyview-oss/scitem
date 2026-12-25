@@ -3,7 +3,7 @@
 (function (root) {
   var DAY = 864e5, BKK = 7 * 36e5;
   function day(t) { return Math.floor((t + BKK) / DAY); }
-  function judge(rows, tick) {
+  function judge0(rows, tick) {
     tick = tick || {}; rows = rows.slice().sort(function (a, b) { return a.at - b.at; });
     var pre = rows.filter(function (r) { return r.kind === "pre"; }), last10 = rows.slice(-10), hard = rows.filter(function (r) { return r.lv === 3; }), hard5 = hard.slice(-5);
     var ok = function (l) { return l.filter(function (r) { return r.ok; }).length; };
@@ -39,6 +39,14 @@
     old.forEach(function (s) { if (k >= 2) return; var q = ORDER[kind(s)].filter(function (x) { return !used(s, x); })[0]; if (q) { put(s, q, true); k++; } });
     var ex = skills.filter(function (s) { return !(ticks[s] && ticks[s].ex); }).sort(function (a, b) { return strong(a) - strong(b); })[0]; if (ex) put(ex, "C");
     return out;
+  }
+  /* depth 0-4 for the gate and the parent view: 0 not started, 1 building the basics, 2 basics solid (the gate to the next topic),
+     3 passed round 1 (hard questions too), 4 mastered (explains it + right again on a later day) */
+  function judge(rows, tick) {
+    var r = judge0(rows, tick), b = rows.filter(function (x) { return x.lv < 3; }).sort(function (x, y) { return x.at - y.at; }).slice(-5), ok = b.filter(function (x) { return x.ok; }).length;
+    r.basic = ok + "/" + b.length;
+    r.depth = !r.n ? 0 : r.st === "done" ? 4 : r.st === "pass" ? 3 : /^เช็คซ้ำแล้วพลาด/.test(r.need) ? 1 : r.fast || (b.length >= 3 && ok * 5 >= b.length * 4) ? 2 : 1;
+    return r;
   }
   root.RULES = { judge: judge, homework: homework, day: day };
 })(typeof window === "undefined" ? globalThis : window);
