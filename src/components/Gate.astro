@@ -1,0 +1,373 @@
+---
+import { SHEET_URL } from '../data/catalog';
+
+interface Props {
+  gate: { id: string; title: string; pass: number; iter: number; unlock: string; sets: Record<string, any[]>; repair: Record<string, any> };
+  /** what opens after level 2 */
+  next: string;
+  /** live class to go back to */
+  room: string;
+}
+// The page only knows salted hashes of the answers. Answers + solutions: src/data/check-keys.json (encrypted), read on /teacher/.
+const { gate, next, room } = Astro.props;
+---
+<section class="gatepage" id="gate" data-sheet={SHEET_URL} data-next={next} data-room={room}>
+  <a class="crumb" href="/moomoo/">← เส้นทางสู่วันสอบ</a>
+  <h1>ด่าน{gate.title.replace(/^ไฟฟ้า \S+ /, '')}</h1>
+  <div id="sendBar" role="status" hidden></div>
+  <div id="view"><p>กำลังเปิดด่าน…</p></div>
+</section>
+<script type="application/json" id="gateData" set:html={JSON.stringify(gate).replace(/</g, '\\u003c')} />
+
+<script>
+  import { canon } from '../lib/answer';
+  import { encodeCheck } from '../lib/check-code.js';
+
+  type Lock = { salt: string; hash: string };
+  type Q = Lock & { skill: string; text: string; parts: { label?: string; unit?: string }[]; hint?: string };
+  type Repair = { title: string; html: string; example: string; blanks: Lock[]; practice: Q[] };
+  type Gate = { id: string; pass: number; iter: number; unlock: string; sets: Record<string, Q[]>; repair: Record<string, Repair> };
+  /** one repair step (index 0 = example, 1.. = practice): wrong checks so far; done: 1 right, 2 skipped */
+  type Step = { wrong: number; done: 0 | 1 | 2; a?: string[] };
+  type State = {
+    v: 1; name: string; open2?: boolean;
+    tries: { s: string; ok: boolean[] }[];
+    rep: Record<string, Step[]>;
+    cur?: { s: string; q: number; a: string[][]; ms: number[] };
+    out: { id: string; quiz: string; name: string; answers: string[]; secs: number[]; at: number }[];
+  };
+
+  const root = document.getElementById('gate')!, view = document.getElementById('view')!, bar = document.getElementById('sendBar')!;
+  const G: Gate = JSON.parse(document.getElementById('gateData')!.textContent!);
+  const KEEP = `scitem-gate-${G.id}`;
+  const SET: Record<string, string> = { a: 'ก', b: 'ข', c: 'ค' }, LV: Record<number, string> = { 1: 'พื้นฐาน', 2: 'ทำโจทย์ได้' };
+  const esc = (s: unknown) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+  let st: State = { v: 1, name: '', tries: [], rep: {}, out: [] };
+  try { const old = JSON.parse(localStorage.getItem(KEEP) ?? 'null'); if (old?.v === 1) st = old; } catch {}
+  const save = () => { try { localStorage.setItem(KEEP, JSON.stringify(st)); } catch {} };
+
+  const bytes = (s: string) => new TextEncoder().encode(s);
+  async function right(boxes: string[], k: Lock) {
+    const c = canon(boxes);
+    if (!c) return false;
+    const base = await crypto.subtle.importKey('raw', bytes(c), 'PBKDF2', false, ['deriveBits']);
+    const h = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: bytes(k.salt), iterations: G.iter }, base, 128);
+    return btoa(String.fromCharCode(...new Uint8Array(h))) === k.hash;
+  }
+
+  // ---------- where the student is
+  const triesOf = (n: number) => st.tries.filter((t) => t.s[0] === String(n));
+  const good = (t: { ok: boolean[] }) => t.ok.filter(Boolean).length >= G.pass;
+  function level(n: number) {
+    const list = triesOf(n), passed = list.some(good), k = list.length;
+    const rk = !passed && k > 0 && k < 3 ? `${n}${'ab'[k - 1]}` : '';
+    const steps = rk ? st.rep[rk] : undefined;
+    return { passed, k, rk, repaired: !!steps && steps.every((x) => x.done), started: !!steps, next: `${n}${'abc'[k]}`, out: !passed && k >= 3 };
+  }
+
+  // ---------- number boxes
+  const boxes = (q: Q, a: string[] = []) => `<div class="parts">${q.parts.map((p, i) => `<label class="part">${p.label ? `<span class="plabel">${p.label}</span>` : ''}
+      <input inputmode="decimal" autocomplete="off" maxlength="20" value="${esc(a[i] ?? '')}" aria-label="${esc(p.label ?? 'คำตอบ')}${p.unit ? ` หน่วย ${esc(p.unit)}` : ''}">${p.unit ? `<span class="unit">${p.unit}</span>` : ''}</label>`).join('')}
+      <button type="button" class="slash" aria-label="ใส่เครื่องหมายเศษส่วน">/</button></div>`;
+  const read = (el: Element) => [...el.querySelectorAll<HTMLInputElement>('.parts input')].map((i) => i.value.trim());
+  let last: HTMLInputElement | null = null;
+  view.addEventListener('focusin', (e) => { if (e.target instanceof HTMLInputElement) last = e.target; });
+  // phones' number keyboards have no "/" key
+  view.addEventListener('pointerdown', (e) => { if ((e.target as Element).closest('.slash')) e.preventDefault(); });
+  view.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest('.slash');
+    if (!b) return;
+    const row = b.closest('.parts')!, box = last && row.contains(last) ? last : row.querySelector<HTMLInputElement>('input')!;
+    box.setRangeText('/', box.selectionStart ?? box.value.length, box.selectionEnd ?? box.value.length, 'end');
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+    box.focus();
+  });
+  const unread = (a: string[]) => a.some((x) => x !== '') && a.some((x) => x !== '' && !canon([x]));
+  const UNREAD = 'อ่านคำตอบนี้ไม่ได้ ใส่เฉพาะตัวเลข เช่น 2.5 หรือ 5/2';
+
+  function put(html: string) {
+    view.innerHTML = html;
+    if (bar.dataset.s === 'ok') bar.hidden = true;
+    root.scrollIntoView({ block: 'start' });
+  }
+  const on = (id: string, f: () => void) => document.getElementById(id)?.addEventListener('click', f);
+
+  // ---------- pages
+  function start() {
+    put(`<p class="lead">ผ่านด่านนี้แปลว่าเข้าใจจริงและพร้อมไปเรื่องถัดไป ถ้ายังไม่ผ่านจะได้คำอธิบายแบบใหม่ แล้วลองโจทย์ชุดใหม่</p>
+      <form class="card" id="who"><label for="name">ชื่อเล่น</label><div class="row"><input id="name" maxlength="30" autocomplete="off" required><button type="submit">เริ่ม</button></div>
+      <p class="hint">ใช้ชื่อเดียวกับที่ใช้ในห้องเรียนสด</p></form>`);
+    document.getElementById('who')!.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const n = (document.getElementById('name') as HTMLInputElement).value.trim();
+      if (!n) return;
+      st.name = n;
+      save();
+      home();
+    });
+  }
+
+  function home() {
+    if (!st.name) return start();
+    if (st.cur) return quiz();
+    const card = (n: number) => {
+      const L = level(n), locked = n === 2 && !level(1).passed && !st.open2;
+      let tag = 'ยังไม่ทำ', cls = '', body = '';
+      if (L.passed) { tag = 'ผ่านแล้ว'; cls = 'good'; }
+      else if (locked) { tag = 'ล็อกอยู่'; cls = 'off'; body = '<p>ผ่านระดับ 1 ก่อน แล้วด่านนี้จะเปิดเอง</p>'; }
+      else if (L.out) { tag = 'นัดครูวิว'; cls = 'low'; body = '<p>ทำครบ 3 ชุดแล้ว บอกครูวิวให้ช่วยดูข้อที่ติดด้วยกันสั้น ๆ</p>'; }
+      else if (L.rk && !L.repaired) {
+        tag = 'ซ่อมก่อน'; cls = 'mid';
+        body = `${L.k >= 2 ? '<p>บอกครูวิวได้เลยว่าติดตรงไหน ครูจะช่วยดูให้ในคาบ ระหว่างนี้ทำต่อได้</p>' : ''}<button type="button" data-repair="${L.rk}">${L.started ? 'ทำทางซ่อมต่อ' : 'ไปทางซ่อม'}</button>`;
+      } else {
+        if (L.k) { tag = 'พร้อมลองใหม่'; cls = 'mid'; }
+        body = `<p>4 ข้อ ถูก ${G.pass} ข้อขึ้นไปถือว่าผ่าน ไม่จับเวลา ไม่ใช้เครื่องคิดเลข เตรียมกระดาษทด</p><button type="button" data-set="${L.next}">เริ่มชุด ${SET[L.next[1]]}</button>`;
+      }
+      return `<section class="card level ${locked ? 'locked' : ''}"><h2>ระดับ ${n} ${LV[n]} <span class="tag ${cls}">${tag}</span></h2>${body}</section>`;
+    };
+    const done = level(1).passed && level(2).passed;
+    put(`<p class="lead">${esc(st.name)} ${done ? `ผ่านครบสองระดับแล้ว ไปต่อเรื่อง${esc(root.dataset.next)}ได้เลย` : 'ทำทีละระดับ ใช้เวลาเท่าไรก็ได้'}</p>${card(1)}${card(2)}
+      <p class="gfoot"><a href="${root.dataset.room}">กลับห้องเรียน</a> <button type="button" class="link" id="rename">ไม่ใช่ ${esc(st.name)}</button></p>`);
+    view.querySelector<HTMLButtonElement>('[data-set]')?.addEventListener('click', (e) => {
+      const s = (e.currentTarget as HTMLElement).dataset.set!;
+      st.cur = { s, q: 0, a: G.sets[s].map((q) => q.parts.map(() => '')), ms: G.sets[s].map(() => 0) };
+      save();
+      quiz();
+    });
+    view.querySelector<HTMLButtonElement>('[data-repair]')?.addEventListener('click', (e) => repair((e.currentTarget as HTMLElement).dataset.repair!));
+    // someone else on this device: keep unsent results, start the rest clean
+    on('rename', () => {
+      put(`<section class="card"><h2>เปลี่ยนคนทำ</h2><p>ด่านในเครื่องนี้จะเริ่มใหม่ตั้งแต่ชุด ก ผลที่ส่งครูแล้วยังอยู่</p>
+        <div class="row"><button type="button" id="yes">เริ่มใหม่เป็นคนอื่น</button><button type="button" class="ghost" id="no">กลับ</button></div></section>`);
+      on('yes', () => { st = { v: 1, name: '', tries: [], rep: {}, out: st.out, open2: false }; save(); start(); });
+      on('no', home);
+    });
+  }
+
+  function quiz(warn = '') {
+    const c = st.cur!, qs = G.sets[c.s], q = qs[c.q];
+    let since = Date.now();
+    const stop = () => { c.ms[c.q] += Math.min(Date.now() - since, 600000); since = Date.now(); };
+    put(`<p class="lead">ระดับ ${c.s[0]} ${LV[Number(c.s[0])]} ชุด ${SET[c.s[1]]}</p>
+      <div class="dots">${qs.map((_, k) => `<button type="button" data-q="${k}" class="${c.a[k].some(Boolean) ? 'got' : ''}" ${k === c.q ? 'aria-current="true"' : ''} aria-label="ไปข้อ ${k + 1}">${k + 1}</button>`).join('')}</div>
+      <form class="card q" id="qf"><div class="qt">${q.text}</div>${boxes(q, c.a[c.q])}<p class="msg" id="msg" role="alert">${warn}</p></form>
+      <div class="nav"><button type="button" class="ghost" id="prev" ${c.q ? '' : 'hidden'}>ย้อนกลับ</button><button type="button" id="next">${c.q < qs.length - 1 ? 'ข้อถัดไป' : 'ส่งคำตอบ'}</button></div>`);
+    const form = document.getElementById('qf')!, msg = document.getElementById('msg')!;
+    form.addEventListener('input', () => { c.a[c.q] = read(form); msg.textContent = ''; save(); });
+    const go = (k: number) => { stop(); c.q = k; save(); quiz(); };
+    view.querySelectorAll<HTMLButtonElement>('[data-q]').forEach((b) => b.addEventListener('click', () => go(Number(b.dataset.q))));
+    on('prev', () => go(c.q - 1));
+    let asked = false;
+    const nextUp = async () => {
+      if (unread(c.a[c.q])) { msg.textContent = UNREAD; return; }
+      if (c.q < qs.length - 1) return go(c.q + 1);
+      const bad = c.a.findIndex(unread);
+      if (bad >= 0) { stop(); c.q = bad; save(); return quiz(UNREAD); }
+      const blank = c.a.map((a, k) => (a.every(Boolean) ? 0 : k + 1)).filter(Boolean);
+      if (blank.length && !asked) {
+        asked = true;
+        msg.textContent = `ข้อ ${blank.join(', ')} ยังตอบไม่ครบ กลับไปทำก่อนได้ หรือกดส่งอีกครั้งถ้าจะส่งเลย`;
+        return;
+      }
+      stop();
+      (document.getElementById('next') as HTMLButtonElement).disabled = true;
+      const ok = await Promise.all(qs.map((x, k) => right(c.a[k], x)));
+      const repKey = `${c.s[0]}${c.s[1] === 'b' ? 'a' : 'b'}`;
+      const prevRep = c.s[1] === 'a' ? undefined : st.rep[repKey];
+      const note = prevRep?.map((x, k) => !k && !G.repair[repKey].example ? '' : `${k ? `ฝึก ${k}` : 'ตัวอย่าง'} ${x.done === 2 ? `ข้าม (ผิด ${x.wrong})` : `ถูกครั้งที่ ${x.wrong + 1}`}`).filter(Boolean).join(', ');
+      st.tries.push({ s: c.s, ok });
+      st.out.push({ id: Math.random().toString(36).slice(2, 10), quiz: `gate-${G.id}-${c.s}`, name: st.name, at: Math.round(Date.now() / 60000),
+        answers: [...c.a.map((a) => a.join('|')), ...(note ? [note] : [])], secs: c.ms.map((m) => Math.round(m / 1000)) });
+      delete st.cur;
+      save();
+      result();
+      send();
+    };
+    on('next', nextUp);
+    form.addEventListener('submit', (e) => { e.preventDefault(); nextUp(); });
+  }
+
+  function result() {
+    const t = st.tries.at(-1)!, n = Number(t.s[0]), pass = good(t), num = t.ok.filter(Boolean).length, L = level(n);
+    const say = pass ? (n === 1 ? 'ระดับ 2 เปิดแล้ว' : `ไปต่อเรื่อง${esc(root.dataset.next)}ได้เลย`)
+      : L.out ? 'ทำครบ 3 ชุดแล้ว บอกครูวิวให้ช่วยดูข้อที่ติดด้วยกัน'
+      : `${L.k >= 2 ? 'บอกครูวิวด้วยว่าติดตรงไหน แล้ว' : ''}อ่านคำอธิบายแบบใหม่ ฝึก 2 ข้อ แล้วลองชุด ${SET[L.next[1]]}`;
+    put(`<section class="card res ${pass ? 'good' : 'mid'}"><h2>${pass ? `ผ่านระดับ ${n} แล้ว` : 'ยังไม่ผ่าน'}</h2><p>ถูก ${num} จาก ${t.ok.length} ข้อ ${say}</p>
+      <ul class="marks">${t.ok.map((ok, k) => `<li class="${ok ? 'ok' : 'no'}"><b>${ok ? '✓' : '✗'}</b> ข้อ ${k + 1} ${G.sets[t.s][k].skill}</li>`).join('')}</ul>
+      ${num < t.ok.length ? '<p class="hint">ถามครูวิวเรื่องข้อที่พลาดได้ ครูมีวิธีทำละเอียดทุกข้อ</p>' : ''}
+      <button type="button" id="ok">${!pass && L.rk ? 'ไปทางซ่อม' : pass && n === 1 ? 'ไประดับ 2' : 'กลับหน้าด่าน'}</button></section>`);
+    on('ok', () => (!pass && L.rk ? repair(L.rk) : home()));
+  }
+
+  function repair(key: string) {
+    const r = G.repair[key], steps: Step[] = (st.rep[key] ??= [{ wrong: 0, done: r.example ? 0 : 1 }, ...r.practice.map(() => ({ wrong: 0, done: 0 as const }))]);
+    save();
+    const nextSet = SET[key[1] === 'a' ? 'b' : 'c'];
+    put(`<p class="lead">ทางซ่อมระดับ ${key[0]}</p>
+      <section class="card expl"><h2>${r.title}</h2>${r.html}</section>
+      ${r.example ? `<section class="card step" data-k="0"><h2>เติมให้ครบ</h2><div class="ex">${r.example}</div><p class="msg" role="alert"></p><div class="row act"></div></section>` : ''}
+      ${r.practice.map((q, i) => `<section class="card step" data-k="${i + 1}"><h2>ฝึก ${i + 1}</h2><div class="qt">${q.text}</div>${boxes(q)}
+        <details><summary>คำใบ้</summary><p>${q.hint}</p></details><p class="msg" role="alert"></p><div class="row act"></div></section>`).join('')}
+      <section class="card" id="go"></section>
+      <p class="gfoot"><button type="button" class="link" id="back">กลับหน้าด่าน</button></p>`);
+    on('back', home);
+    const foot = () => {
+      const left = steps.filter((x) => !x.done).length, el = document.getElementById('go')!;
+      el.innerHTML = left ? `<p>เหลืออีก ${left} ส่วน แล้วชุด ${nextSet} จะเปิด</p>` : `<p>ซ่อมครบแล้ว พักสักนิดแล้วลองชุด ${nextSet} โจทย์ใหม่ทั้งชุด</p><button type="button" id="again">กลับไปทำชุด ${nextSet}</button>`;
+      on('again', home);
+    };
+    view.querySelectorAll<HTMLElement>('.step').forEach((el) => {
+      const k = Number(el.dataset.k), s = steps[k], msg = el.querySelector('.msg')!, act = el.querySelector('.act')!;
+      const inputs = [...el.querySelectorAll<HTMLInputElement>('input')];
+      s.a?.forEach((v, i) => inputs[i] && (inputs[i].value = v));
+      const draw = () => {
+        el.classList.toggle('done', !!s.done);
+        if (s.done) {
+          act.innerHTML = '';
+          msg.textContent = s.done === 1 ? 'ถูกแล้ว' : 'ข้ามไว้ก่อน ครูวิวจะเห็นและช่วยดูข้อนี้ให้';
+          inputs.forEach((i) => (i.readOnly = true));
+          return;
+        }
+        act.innerHTML = `<button type="button" class="chk">ตรวจ</button>${s.wrong >= 3 ? '<button type="button" class="ghost skip">ติดอยู่ ข้ามไปก่อน</button>' : ''}`;
+        act.querySelector('.chk')!.addEventListener('click', check);
+        act.querySelector('.skip')?.addEventListener('click', () => { s.done = 2; save(); draw(); foot(); });
+      };
+      const check = async () => {
+        const a = (s.a = inputs.map((i) => i.value.trim()));
+        if (a.some((x) => !x)) { msg.textContent = 'ใส่คำตอบให้ครบก่อน'; return; }
+        if (unread(a)) { msg.textContent = UNREAD; return; }
+        const ok = k ? [await right(a, r.practice[k - 1])] : await Promise.all(r.blanks.map((b, i) => right([a[i]], b)));
+        if (!k) inputs.forEach((x, i) => (x.dataset.ok = String(ok[i])));
+        if (ok.every(Boolean)) s.done = 1;
+        else {
+          s.wrong++;
+          msg.textContent = k ? 'ยังไม่ถูก เปิดคำใบ้แล้วลองอีกครั้ง' : 'ช่องสีส้มยังไม่ถูก ลองคิดใหม่';
+        }
+        save();
+        draw();
+        foot();
+      };
+      el.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter' && e.target instanceof HTMLInputElement && !s.done) { e.preventDefault(); check(); } });
+      el.addEventListener('input', (e) => { delete (e.target as HTMLElement).dataset.ok; if (!s.done) msg.textContent = ''; });
+      draw();
+    });
+    foot();
+  }
+
+  // ---------- results go to the teacher's sheet; anything unsent stays on the device and is retried
+  let busy = false;
+  async function send() {
+    if (busy || !st.out.length) return;
+    busy = true;
+    bar.hidden = false;
+    bar.dataset.s = 'wait';
+    bar.textContent = 'กำลังส่งผลให้ครู อย่าเพิ่งปิดหน้านี้';
+    try {
+      while (st.out.length) {
+        const { at, ...o } = st.out[0];
+        const r = await fetch(root.dataset.sheet!, { method: 'POST', body: JSON.stringify({ action: 'submit', ...o }) });
+        if (!(await r.json()).ok) throw new Error();
+        st.out.shift();
+        save();
+      }
+      bar.dataset.s = 'ok';
+      bar.textContent = 'ส่งผลให้ครูแล้ว';
+    } catch {
+      const text = st.out.map((o) => encodeCheck([1, o.quiz, o.name, o.answers, o.secs, o.at])).join('\n');
+      bar.dataset.s = 'fail';
+      bar.innerHTML = `<p>ส่งผลไม่สำเร็จ เช็กอินเทอร์เน็ตแล้วลองใหม่ หรือส่งรหัสให้ครูทาง LINE</p><div class="row"><button type="button" id="resend">ลองส่งอีกครั้ง</button>
+        <a class="btn" target="_blank" rel="noopener" href="https://line.me/R/share?text=${encodeURIComponent(`รหัสด่านของ ${st.out[0].name}\n${text}`)}">ส่งทาง LINE</a></div>`;
+      on('resend', send);
+    }
+    busy = false;
+  }
+  window.addEventListener('online', send);
+
+  (async () => {
+    const m = location.hash.match(/^#open-(\w+)$/);
+    if (m) {
+      const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes(m[1])))].map((b) => b.toString(16).padStart(2, '0')).join('');
+      if (h === G.unlock) { st.open2 = true; save(); }
+      history.replaceState(null, '', location.pathname);
+    }
+    home();
+    send();
+  })();
+</script>
+
+<style is:global>
+  .gatepage { max-width: 640px; margin: 0 auto; padding: 24px 20px 32px; }
+  .gatepage .crumb { display: inline-block; color: var(--muted); font-weight: 600; text-decoration: none; padding: 10px 0; }
+  .gatepage h1 { font-size: clamp(1.8rem, 6vw, 2.4rem); line-height: 1.25; margin: 0 0 8px; }
+  .gatepage .lead { color: var(--muted); margin: 0 0 18px; }
+  .gatepage .card { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); padding: 18px; margin: 0 0 16px; }
+  .gatepage .card h2 { margin: 0 0 8px; font-size: 1.3rem; line-height: 1.35; }
+  .gatepage .card h3 { margin: 16px 0 4px; font-size: 1.1rem; }
+  .gatepage .card p { margin: 0 0 12px; }
+  .gatepage .card p:last-child { margin-bottom: 0; }
+  .gatepage ul, .gatepage ol { margin: 0 0 12px; padding-left: 1.4em; }
+  .gatepage li { margin: 6px 0; }
+  .gatepage label { font-weight: 600; }
+  .gatepage .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .gatepage input { font: inherit; font-size: 1.1rem; padding: 9px 12px; border: 2px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink); min-width: 0; }
+  .gatepage input:focus-visible { outline: 3px solid var(--blue); outline-offset: 1px; }
+  .gatepage #name { flex: 1 1 180px; }
+  .gatepage button, .gatepage .btn { font: inherit; font-weight: 700; min-height: 46px; padding: 10px 22px; border: 2px solid var(--ink); border-radius: var(--radius); background: var(--ink); color: #fff; cursor: pointer; text-decoration: none; display: inline-block; }
+  .gatepage button:disabled { opacity: 0.6; }
+  .gatepage .ghost { background: transparent; color: var(--blue); border-color: var(--blue); }
+  .gatepage .link { background: none; border: 0; padding: 10px 4px; color: var(--blue); font-weight: 600; text-decoration: underline; }
+  .gatepage .gfoot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+  .gatepage .gfoot a { padding: 10px 4px; font-weight: 600; }
+  .gatepage .hint { color: var(--muted); font-size: 0.95rem; margin-top: 10px !important; }
+  .gatepage .locked { background: var(--tint); }
+  .gatepage .tag { display: inline-block; font-size: 0.9rem; border-radius: 8px; padding: 1px 10px; background: var(--brand-soft); color: var(--blue-deep); vertical-align: 2px; }
+  .gatepage .tag.good { background: #e7f8ef; color: #146c33; }
+  .gatepage .tag.mid { background: #fff4d6; color: #7a4d00; }
+  .gatepage .tag.low { background: #fdecea; color: #9a3322; }
+  .gatepage .tag.off { background: #e6eaf2; color: var(--muted); }
+  .gatepage .dots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0 0 14px; }
+  .gatepage .dots button { padding: 0; min-height: 44px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); border-radius: 10px; }
+  .gatepage .dots .got { background: var(--brand-soft); border-color: var(--blue); }
+  .gatepage .dots [aria-current] { outline: 3px solid var(--ink); outline-offset: -1px; }
+  .gatepage .qt { font-size: 1.1rem; margin: 0 0 16px; }
+  .gatepage .fig { display: block; width: 100%; max-width: 360px; height: auto; margin: 14px auto 4px; font-family: inherit; }
+  .gatepage .parts { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+  .gatepage .part { display: flex; align-items: center; gap: 8px; }
+  .gatepage .part input { width: 6.5em; }
+  .gatepage .plabel, .gatepage .unit { white-space: nowrap; }
+  .gatepage .slash { padding: 0; width: 46px; background: var(--brand-soft); color: var(--blue-deep); border-color: transparent; border-radius: 10px; }
+  .gatepage .msg { color: #9a3322; font-weight: 600; margin: 12px 0 0 !important; }
+  .gatepage .msg:empty { display: none; }
+  .gatepage .act { margin-top: 14px; }
+  .gatepage .act:empty { display: none; }
+  .gatepage .nav { display: flex; justify-content: space-between; gap: 10px; }
+  .gatepage .nav #next { flex: 1; margin-left: auto; }
+  .gatepage details { margin-top: 12px; }
+  .gatepage summary { cursor: pointer; font-weight: 600; color: var(--blue); padding: 8px 0; }
+  .gatepage .hole { width: 4.2em; padding: 4px 8px; text-align: center; margin: 2px 0; }
+  .gatepage .hole[data-ok='true'] { border-color: #16a34a; background: #e7f8ef; }
+  .gatepage .hole[data-ok='false'] { border-color: #c2700a; background: #fff4d6; }
+  .gatepage table { border-collapse: collapse; width: 100%; margin: 10px 0 0; }
+  .gatepage th, .gatepage td { border: 1px solid var(--rule); padding: 8px 6px; text-align: center; }
+  .gatepage th { background: var(--tint); }
+  .gatepage .vs { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 0 0 16px; }
+  @media (min-width: 560px) { .gatepage .vs { grid-template-columns: 1fr 1fr; } }
+  .gatepage .vs > div { border-radius: 10px; padding: 10px 14px; }
+  .gatepage .vs p { margin: 4px 0 0; }
+  .gatepage .vs .bad { background: #fdecea; }
+  .gatepage .vs .good { background: #e7f8ef; }
+  .gatepage .vs .bad b { color: #9a3322; }
+  .gatepage .vs .good b { color: #146c33; }
+  .gatepage .step.done { border-color: #16a34a; }
+  .gatepage .step.done .msg { color: #146c33; }
+  .gatepage .marks { list-style: none; padding: 0; }
+  .gatepage .marks .ok b { color: #146c33; }
+  .gatepage .marks .no b { color: #9a3322; }
+  .gatepage .res.good { background: #e7f8ef; border-color: #16a34a; }
+  .gatepage .res.mid { background: #fff4d6; border-color: #e0a100; }
+  #sendBar { border-radius: 12px; padding: 12px 16px; margin: 0 0 14px; font-weight: 600; background: #fff4d6; color: #7a4d00; }
+  #sendBar[data-s='ok'] { background: #e7f8ef; color: #146c33; }
+  #sendBar[data-s='fail'] { background: #fdecea; color: #9a3322; }
+  #sendBar p { margin: 0 0 10px; }
+</style>

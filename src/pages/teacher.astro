@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import { items, kinds } from '../data/catalog';
 const share = [
   // unlisted: linked here and on the hub only, so students do not see the questions before class
+  { href: '/gate/el2b/', title: 'ด่านความเข้าใจ ไฟฟ้า 2B ต่อขนาน', kind: 'check' as const, th: '2 ระดับ ระดับละ 3 ชุด ผ่านเมื่อถูก 3 จาก 4' },
   { href: '/check/math-m4/', title: 'เช็คพื้นฐานคณิตก่อนเรียนฟิสิกส์ ม.4', kind: 'check' as const, th: 'ตรีโกณ เวกเตอร์ กราฟ 10 ข้อ' },
   { href: '/check/mock1/', title: 'ข้อสอบจำลองแนวเตรียมอุดม ชุดที่ 1', kind: 'check' as const, th: 'ฟิสิกส์ 20 ข้อ 40 นาที' },
   { href: '/check/mock2/', title: 'ข้อสอบจำลองแนวเตรียมอุดม ชุดที่ 2', kind: 'check' as const, th: 'ฟิสิกส์ 20 ข้อ 40 นาที' },
@@ -92,6 +93,8 @@ const share = [
   import mathBlob from '../data/math-keys.json';
   import { MATH_QUIZ, decodeLF, mathScore, mathReport, type MathKeys } from '../lib/math-level';
   import { checks, type Question } from '../data/checks';
+  import { evalAns, same, canon } from '../lib/answer';
+  import { gateHtml, type GateInfo } from '../lib/gates';
   import { SHEET_URL, CLASS_SHEET_URL } from '../data/catalog';
   import { STAGES, PACKS, people, groupHtml, personHtml, repairHtml, namesHtml, setName, mergeState, nameKey, autoTarget, pct, type Result, type Saved } from '../lib/goals';
   import { openStore, type Store } from '../lib/goals-store';
@@ -99,7 +102,7 @@ const share = [
   type Q = { label: string; kind: 'num' | 'mc'; answers?: string[]; answer?: number; solution: string;
     topic?: string; skill?: string; level?: string; traps?: string[] };
   /** topics: the quiz gets a per-topic, per-student summary; slow: seconds after which a question's time turns orange (default 90) */
-  type Keys = Record<string, { title: string; questions: Q[]; topics?: string[]; slow?: number }>;
+  type Keys = Record<string, { title: string; questions: Q[]; topics?: string[]; slow?: number; gate?: GateInfo }>;
 
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const STORE = 'scitem-teacher-pw';
@@ -116,53 +119,6 @@ const share = [
     const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(b.iv) }, key, b64(b.ct));
     return JSON.parse(new TextDecoder().decode(plain));
   }
-
-  // Reads what students type: "6 N", "20,000", "2x10^4", "0.5", "3/2", "2√10", "20π²", "√(3)". Returns NaN if it can't.
-  function evalAns(raw: string): number {
-    let s = raw.replace(/[,\s]/g, '').replace(/[−–]/g, '-').replace(/[×xX]/g, '*').replace(/\^2|²/g, '^2');
-    s = (s.match(/^[0-9.+\-*/^()√π]+/)?.[0] ?? '').replace(/[+\-*/^(√]+$/, ''); // drop units like "N" or "m/s"
-    let i = 0;
-    const peek = () => s[i];
-    const num = (): number => {
-      const m = s.slice(i).match(/^\d*\.?\d+/);
-      if (!m) return NaN;
-      i += m[0].length;
-      return Number(m[0]);
-    };
-    const primary = (): number => {
-      const c = peek();
-      if (c === 'π') { i++; return Math.PI; }
-      if (c === '√') { i++; return Math.sqrt(power()); }
-      if (c === '(') { i++; const v = expr(); if (peek() === ')') i++; return v; }
-      return num();
-    };
-    const power = (): number => {
-      const b = primary();
-      if (peek() === '^') { i++; return b ** unary(); }
-      return b;
-    };
-    const unary = (): number => (peek() === '-' ? (i++, -unary()) : power());
-    const term = (): number => {
-      let v = unary();
-      for (;;) {
-        const c = peek();
-        if (c === '*') { i++; v *= unary(); }
-        else if (c === '/') { i++; v /= unary(); }
-        else if (c && /[\dπ√(.]/.test(c)) v *= power(); // 2√10, 20π², 2(3)
-        else return v;
-      }
-    };
-    const expr = (): number => {
-      let v = term();
-      while (peek() === '+' || peek() === '-') v = s[i++] === '+' ? v + term() : v - term();
-      return v;
-    };
-    if (!s) return NaN;
-    const v = expr();
-    return i === s.length ? v : NaN;
-  }
-  // Equal within 0.5%, so 2√10 = √40 = 6.32 all count
-  const same = (a: number, b: number) => Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= 0.005 * Math.max(Math.abs(b), 1e-9);
 
   const esc = (s: unknown) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
   const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -189,7 +145,7 @@ const share = [
     load();
     store = await openStore(pass);
     if (store.lost) goalMsg('เปิดเป้าและบันทึกเดิมในเครื่องนี้ไม่ได้ เพราะบันทึกไว้ด้วยรหัสผ่านอื่น ข้อมูลเดิมยังเก็บแยกไว้ในเครื่อง');
-    drawGoals();
+    draw();
   }
 
   type Row = { quiz: string; name: string; at: number; answers: string[]; secs: number[]; code?: boolean };
@@ -217,23 +173,27 @@ const share = [
     draw();
   }
 
-  function grade(q: Q, a: string) {
+  function grade(q: Q, a: string, gate = false) {
     if (q.kind === 'mc') return a !== '' && Number(a) === q.answer;
     const got = a.split('|');
+    if (gate) return canon(got) === canon(q.answers!);
     return q.answers!.every((ans, i) => same(evalAns(got[i] ?? ''), evalAns(ans)));
   }
   // Signs Check (public/signs-check/) is checked on the student's iPad and sends ready-made report lines
   const SIGNS_QUIZ = 'signs-1';
   // Phone lessons (public/light-m3-go/, light-m4-go/): one text line per finished lesson, newest send has everything
   const GO_TITLES: Record<string, string> = { 'go-light3': 'Light Mission 3 บนมือถือ', 'go-light4': 'Light Mission 4 บนมือถือ', 'go-ratio1': 'Ratio Workshop (ศัพท์) บนมือถือ' };
-  const score = (r: Row) => keys![r.quiz].questions.filter((q, i) => grade(q, r.answers[i] ?? '')).length;
+  const score = (r: Row) => keys![r.quiz].questions.filter((q, i) => grade(q, r.answers[i] ?? '', !!keys![r.quiz].gate)).length;
   const when = (ms: number) => new Date(ms).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' });
 
   // List: one group per quiz, newest first. Tap a row to open it.
   function draw() {
     all = [...sheetRows, ...codeRows].filter((r) => keys![r.quiz] || r.quiz === SIGNS_QUIZ || r.quiz.startsWith('go-') || (r.quiz === MATH_QUIZ && !!math && decodeLF(r.answers.join('')))).sort((a, b) => b.at - a.at);
     const order = [...new Set([...Object.keys(checks), MATH_QUIZ, SIGNS_QUIZ, ...all.map((r) => r.quiz)])];
-    const html = order.map((quiz) => {
+    const gates = gateHtml(all.map((r, i) => ({ r, i, k: keys![r.quiz] })).filter(({ k }) => k?.gate)
+      .map(({ r, i, k }) => ({ i, name: r.name, at: r.at, gate: k.gate!, ok: k.questions.map((q, j) => grade(q, r.answers[j] ?? '', true)) })), store?.state);
+    const html = gates + order.map((quiz) => {
+      if (keys![quiz]?.gate) return '';
       const rows = all.map((r, i) => [r, i] as const).filter(([r]) => r.quiz === quiz);
       if (!rows.length) return '';
       if (quiz === MATH_QUIZ) return `<h3>${esc(math!.title)} <span class="cnt">${rows.length} คน</span></h3><ul class="who">${rows.map(([r, i]) =>
@@ -308,6 +268,7 @@ const share = [
     if (!t) return;
     setTab(t as typeof tab);
     if (t === 'goals') lookForPacks();
+    else draw(); // joined or hidden names also change the gate table
   });
   $('goals').addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
@@ -443,13 +404,13 @@ const share = [
       <details class="raw"><summary>ข้อความผลแบบเต็ม</summary><pre class="signs">${r.answers.map(esc).join('\n')}</pre></details>`);
       return void signsReport(r);
     }
-    const { title, questions, topics, slow = 90 } = keys![r.quiz];
+    const { title, questions, topics, gate, slow = 90 } = keys![r.quiz];
     const meta = checks[r.quiz]?.questions;
     const total = r.secs.reduce((a, b) => a + (b || 0), 0);
     const blocks = questions.map((q, k) => {
       const m = meta?.[k];
       const a = r.answers[k] ?? '';
-      const ok = grade(q, a);
+      const ok = grade(q, a, !!gate);
       const blank = !a.replace(/\|/g, '');
       let body = m ? `<p class="qt">${m.text}</p>` : '';
       if (q.kind === 'mc') {
@@ -467,7 +428,7 @@ const share = [
     }).join('');
     show(`<button type="button" class="ghost" id="back">← กลับไปรายการ</button>
       <h2>${esc(r.name)} <span class="cnt">${score(r)}/${questions.length} · ${mmss(total)}</span></h2>
-      <p class="hint">${esc(title)} · ส่งเมื่อ ${when(r.at)} · ข้อที่ใช้เวลาเกิน ${slow === 90 ? '1 นาทีครึ่ง' : `${slow / 60} นาที`}เวลาเป็นสีส้ม</p>${topics ? topicBars(r) : ''}${blocks}`);
+      <p class="hint">${esc(title)} · ส่งเมื่อ ${when(r.at)} · ข้อที่ใช้เวลาเกิน ${slow === 90 ? '1 นาทีครึ่ง' : `${slow / 60} นาที `}เวลาเป็นสีส้ม</p>${topics ? topicBars(r) : ''}${gate ? `<p class="verdict ${score(r) >= gate.pass ? 'good' : 'low'}">${score(r) >= gate.pass ? 'ผ่านด่าน' : 'ยังไม่ผ่าน'} (เกณฑ์ ${gate.pass} จาก ${questions.length})</p>${r.answers[questions.length] ? `<p>ทางซ่อมก่อนทำชุดนี้: ${esc(r.answers[questions.length])}</p>` : ''}` : ''}${blocks}`);
     $('onlyWrong')?.addEventListener('change', (e) => $('detail').classList.toggle('onlywrong', (e.target as HTMLInputElement).checked));
     $('detail').querySelectorAll('.qa small').forEach((el, k) => (r.secs[k] ?? 0) > slow && el.classList.add('slow'));
   }
@@ -637,6 +598,8 @@ const share = [
   $('rows').addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-i]');
     if (b) open(Number(b.dataset.i));
+    const u = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-unlock]');
+    if (u) navigator.clipboard.writeText(u.dataset.unlock!).then(() => (u.textContent = 'คัดลอกแล้ว'), () => (u.textContent = u.dataset.unlock!));
     const s = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-sum]');
     if (s) summary(s.dataset.sum!);
   });
@@ -780,6 +743,15 @@ const share = [
     :global(body.repair #gSheet) { display: block !important; }
     #gSheet :global(ul) { list-style: none; padding: 0; }
   }
+  #rows :global(.gate) { border: 1px solid var(--border); border-radius: 12px; padding: 4px 14px 14px; margin: 0 0 10px; }
+  #rows :global(.gate h3) { margin-top: 12px; }
+  #rows :global(.gate td small) { display: block; font-weight: 400; font-size: 0.78rem; }
+  #rows :global(.gate td.none) { color: var(--muted); font-weight: 400; }
+  #rows :global(.gate .try) { font: inherit; font-size: 0.9rem; min-height: 44px; padding: 4px 8px; border: 0; background: none; color: inherit; text-decoration: underline; cursor: pointer; }
+  #rows :global(.gate .call) { background: #fdecea; color: #9a3322; border-radius: 8px; padding: 8px 12px; margin: 8px 0; font-weight: 700; }
+  #detail :global(.verdict) { display: inline-block; font-weight: 700; border-radius: 8px; padding: 4px 12px; margin: 4px 0 8px; }
+  #detail :global(.verdict.good) { background: #e7f8ef; color: #146c33; }
+  #detail :global(.verdict.low) { background: #fdecea; color: #9a3322; }
   .paste { margin-top: 18px; }
   .paste summary { color: var(--muted); cursor: pointer; padding: 6px 0; }
   #detail h2 { margin: 16px 0 4px; font-size: 1.5rem; }
@@ -788,7 +760,7 @@ const share = [
   #detail :global(.tile b) { font-size: 1.7rem; line-height: 1.1; color: var(--brand); font-variant-numeric: tabular-nums; }
   #detail :global(.tile.warn b) { color: #b45309; }
   #detail :global(.tile span) { color: var(--muted); font-size: 0.88rem; line-height: 1.35; }
-  :is(#detail, #goals) :global(.tablewrap) { overflow-x: auto; margin: 6px 0 8px; }
+  :is(#detail, #goals, #rows) :global(.tablewrap) { overflow-x: auto; margin: 6px 0 8px; }
   #detail :global(.stable) { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 0.95rem; }
   #detail :global(.stable th), #detail :global(.stable td) { border-bottom: 1px solid var(--border); padding: 8px 8px; text-align: left; vertical-align: top; }
   #detail :global(.stable thead th) { color: var(--muted); font-size: 0.82rem; font-weight: 700; white-space: nowrap; }
@@ -838,17 +810,17 @@ const share = [
   #detail :global(.fig) { display: block; width: 100%; max-width: 380px; height: auto; margin: 12px 0 0; font-family: inherit; }
   #rows :global(.sumbtn), #detail :global(#back) { font: inherit; font-weight: 700; min-height: 44px; padding: 8px 18px; border: 2px solid var(--brand); border-radius: 999px; background: transparent; color: var(--brand); cursor: pointer; }
   #rows :global(.sumbtn) { margin: 8px 0 4px; background: var(--brand); color: #fff; }
-  :is(#detail, #goals) :global(.topics) { border-collapse: separate; border-spacing: 3px; width: 100%; font-size: 0.92rem; }
-  :is(#detail, #goals) :global(.topics th) { text-align: left; font-size: 0.92rem; line-height: 1.3; min-width: 5.4em; }
-  :is(#detail, #goals) :global(.topics thead th:not(:first-child)), :is(#detail, #goals) :global(.topics td) { text-align: center; min-width: 2.8em; }
-  :is(#detail, #goals) :global(.topics thead button) { background: transparent; color: var(--brand); border: 0; padding: 8px 0; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
-  :is(#detail, #goals) :global(.topics td) { padding: 8px 2px; border-radius: 8px; font-variant-numeric: tabular-nums; }
-  :is(#detail, #goals) :global(.topics tbody td), :is(#detail, #goals) :global(.legend span) { font-weight: 700; }
-  :is(#detail, #goals) :global(td.good), :is(#detail, #goals) :global(.legend .good) { background: #e7f8ef; color: #146c33; }
-  :is(#detail, #goals) :global(td.mid), :is(#detail, #goals) :global(.legend .mid) { background: #fff4d6; color: #7a4d00; }
-  :is(#detail, #goals) :global(td.low), :is(#detail, #goals) :global(.legend .low) { background: #fdecea; color: #9a3322; }
-  :is(#detail, #goals) :global(.legend) { display: flex; flex-wrap: wrap; gap: 6px; }
-  :is(#detail, #goals) :global(.legend span) { border-radius: 8px; padding: 3px 10px; }
+  :is(#detail, #goals, #rows) :global(.topics) { border-collapse: separate; border-spacing: 3px; width: 100%; font-size: 0.92rem; }
+  :is(#detail, #goals, #rows) :global(.topics th) { text-align: left; font-size: 0.92rem; line-height: 1.3; min-width: 5.4em; }
+  :is(#detail, #goals, #rows) :global(.topics thead th:not(:first-child)), :is(#detail, #goals, #rows) :global(.topics td) { text-align: center; min-width: 2.8em; }
+  :is(#detail, #goals, #rows) :global(.topics thead button) { background: transparent; color: var(--brand); border: 0; padding: 8px 0; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+  :is(#detail, #goals, #rows) :global(.topics td) { padding: 8px 2px; border-radius: 8px; font-variant-numeric: tabular-nums; }
+  :is(#detail, #goals, #rows) :global(.topics tbody td), :is(#detail, #goals, #rows) :global(.legend span) { font-weight: 700; }
+  :is(#detail, #goals, #rows) :global(td.good), :is(#detail, #goals, #rows) :global(.legend .good) { background: #e7f8ef; color: #146c33; }
+  :is(#detail, #goals, #rows) :global(td.mid), :is(#detail, #goals, #rows) :global(.legend .mid) { background: #fff4d6; color: #7a4d00; }
+  :is(#detail, #goals, #rows) :global(td.low), :is(#detail, #goals, #rows) :global(.legend .low) { background: #fdecea; color: #9a3322; }
+  :is(#detail, #goals, #rows) :global(.legend) { display: flex; flex-wrap: wrap; gap: 6px; }
+  :is(#detail, #goals, #rows) :global(.legend span) { border-radius: 8px; padding: 3px 10px; }
   :is(#detail, #goals) :global(h3) { margin: 22px 0 6px; font-size: 1.1rem; }
   :is(#detail, #goals) :global(.fix) { margin: 0; padding-left: 1.4em; }
   :is(#detail, #goals) :global(.missed) { list-style: none; margin: 0; padding: 0; }
