@@ -22,14 +22,23 @@ export const PACKS: Record<string, { href: string; title: string; block: string;
 };
 export const TOPICS = Object.keys(PACKS);
 
+/** Goal 4: every topic at level 2 of the central bank (/qbank/) by this day, and this many topics at level 3 (editable per student) */
+const LEVEL_BY = '14 ก.พ.';
+const LEVEL_END = Date.parse('2027-02-15T00:00:00+07:00');
+export const DEEP = 4;
+export const LEVELS = ['ยังไม่ถึงปูพื้น', 'ปูพื้นแล้ว', 'ทำโจทย์ได้', 'วิเคราะห์ลึกได้'];
+/** What bank.ts found for one student. topics null: not matched to a student of the bank */
+export type Levels = { state: 'loading' | 'error' | 'ok'; topics: Record<string, { lv: number | null; review: boolean; deep: boolean }> | null; at: number; roster: { sid: string; name: string }[]; sid: string };
+
 const SPEED = 90; // seconds per question
 const LIMIT = 30 * 60; // mock 2, whole paper
 
-export type Item = { topic: string; skill: string; ok: boolean; blank: boolean };
+export type Item = { no: number; topic: string; skill: string; ok: boolean; blank: boolean };
 /** One sent test, already graded. `i` = its place in the page's result list (opens the question view). */
 export type Result = { quiz: string; name: string; at: number; secs: number; items: Item[]; i: number };
 export type Person = { key: string; name: string; by: Record<string, Result>; sent: Record<string, number> };
-export type Saved = { target?: number; note?: string };
+/** deep = level-3 topics wanted in goal 4; bank = the student's id in the central bank, when the teacher picked one */
+export type Saved = { target?: number; note?: string; deep?: number; bank?: string };
 export type State = { v: 1; people: Record<string, Saved>; roster: string[]; alias: Record<string, string>; hidden: string[] };
 export const emptyState = (): State => ({ v: 1, people: {}, roster: [], alias: {}, hidden: [] });
 
@@ -46,7 +55,7 @@ export const topicTarget = (base: number) => Math.min(100, Math.max(50, base + 2
 export const latest = (p: Person) => [...STAGES].reverse().map((s) => p.by[s.quiz]).find(Boolean);
 
 /** The two weakest topics of a test. Ties: lower over all the student's tests, then the topic with more questions. */
-export function weakest(p: Person, r: Result) {
+export function weakest(p: Person, r: Result, count = 2) {
   const all = Object.values(p.by).flatMap((x) => x.items);
   return TOPICS.map((topic) => ({
     topic,
@@ -55,7 +64,7 @@ export function weakest(p: Person, r: Result) {
     n: r.items.filter((x) => x.topic === topic).length,
   })).filter((x) => x.now !== null && x.now < 100)
     .sort((a, b) => a.now! - b.now! || a.over - b.over || b.n - a.n)
-    .slice(0, 2) as { topic: string; now: number }[];
+    .slice(0, count) as { topic: string; now: number }[];
 }
 
 /** Skills of a topic still wrong the last time the student met them */
@@ -64,6 +73,18 @@ export function missedSkills(p: Person, topic: string) {
   for (const s of [...STAGES].reverse())
     for (const x of p.by[s.quiz]?.items ?? []) if (x.topic === topic && !seen.has(x.skill)) seen.set(x.skill, x.ok);
   return [...seen].filter(([, ok]) => !ok).map(([k]) => k);
+}
+
+/** Below level 2 in the bank first, then topics due for review, then the rest. Without bank results everything ties. */
+const bankRank = (lv: Levels | undefined, topic: string) => {
+  const x = lv?.topics && Object.values(lv.topics).some((y) => y.lv) ? lv.topics[topic] : undefined;
+  return !x || x.lv === null || x.lv < 2 ? 0 : x.review ? 1 : 2;
+};
+
+/** The two topics to repair now, from the newest test. Used on screen, on the printed sheet and in the class of 15 Feb. */
+export function repairs(p: Person, lv?: Levels) {
+  const last = latest(p);
+  return last ? weakest(p, last, TOPICS.length).sort((a, b) => bankRank(lv, a.topic) - bankRank(lv, b.topic)).slice(0, 2) : [];
 }
 
 /** One entry per student. The newest send of each test counts, as in the per-topic summary. */
@@ -87,8 +108,24 @@ export function people(results: Result[], st: State): Person[] {
 }
 
 export type Goal = { title: string; state: 'done' | 'miss' | 'wait'; text: string };
-/** The three goals, measured by check 2 and mock 2 */
-export function goals(p: Person, saved: Saved | undefined): { base: number | null; auto: number | null; target: number | null; list: Goal[] } {
+/** Goal 4, measured by the central bank */
+function levelGoal(saved: Saved | undefined, lv?: Levels): Goal {
+  const deep = saved?.deep ?? DEEP;
+  const title = `ระดับในคลังโจทย์กลาง ทุกหัวข้อถึง “ทำโจทย์ได้” ภายใน ${LEVEL_BY} และ “วิเคราะห์ลึกได้” ${deep} หัวข้อ`;
+  if (!lv || lv.state === 'loading') return { title, state: 'wait', text: 'กำลังอ่านจากคลังโจทย์กลาง…' };
+  if (lv.state === 'error') return { title, state: 'wait', text: 'อ่านคลังโจทย์กลางไม่ได้ ดูระดับในคลังโดยตรงได้' };
+  if (!lv.roster.length) return { title, state: 'wait', text: 'ยังไม่มีรายชื่อน้องในคลังโจทย์กลาง เพิ่มชื่อเล่นที่แท็บตั้งค่าของคลังก่อน' };
+  if (!lv.topics) return { title, state: 'wait', text: 'ยังไม่รู้ว่าเป็นน้องคนไหนในคลัง เลือกชื่อด้านล่าง' };
+  const all = Object.entries(lv.topics), have = all.filter(([, x]) => x.lv !== null), out = all.filter(([, x]) => x.lv === null).map(([t]) => t);
+  const two = have.filter(([, x]) => x.lv! >= 2).length, three = have.filter(([, x]) => x.lv! >= 3).length, can = have.filter(([, x]) => x.deep).length;
+  return { title, state: two === all.length && three >= deep ? 'done' : Date.now() < LEVEL_END ? 'wait' : 'miss',
+    text: [`ทำโจทย์ได้ ${two}/${all.length} หัวข้อ`, `วิเคราะห์ลึกได้ ${three}/${deep}`,
+      ...(can < deep ? [`ตอนนี้คลังมีข้อยากพอให้ขึ้นระดับลึกแค่ ${can} หัวข้อ`] : []),
+      ...(out.length ? [`ยังไม่อยู่ในคลัง: ${out.join(', ')}`] : [])].join(' · ') };
+}
+
+/** Goals 1-3 are measured by check 2 and mock 2, goal 4 by the central bank */
+export function goals(p: Person, saved: Saved | undefined, lv?: Levels): { base: number | null; auto: number | null; target: number | null; list: Goal[] } {
   const r1 = p.by['ready-1'], r2 = p.by['ready-2'], m2 = p.by['mock-2'];
   const base = r1 ? pct(r1.items) : null;
   const auto = base === null ? null : autoTarget(base);
@@ -127,21 +164,24 @@ export function goals(p: Person, saved: Saved | undefined): { base: number | nul
     state: !m2 ? 'wait' : m2.secs <= LIMIT && !skipped ? 'done' : 'miss',
     text: m2 ? `ใช้ ${Math.ceil(m2.secs / 60)} นาที · ${pace(m2)}${skipped ? ` · ข้าม ${skipped} ข้อ` : ''}` : last ? `ล่าสุด ${pace(last)} (เป้าไม่เกิน ${SPEED})` : 'ยังไม่มีผล',
   });
+  list.push(levelGoal(saved, lv));
   return { base, auto, target, list };
 }
 
 /** Skills missed by more than half of the students who met them in their own newest test (at least 2 students) */
 export function groupMissed(ps: Person[]) {
-  const m = new Map<string, { topic: string; skill: string; n: number; who: string[] }>();
+  const m = new Map<string, { topic: string; skill: string; n: number; who: string[]; at: string[] }>();
   for (const p of ps) {
-    const mine = new Map<string, { topic: string; skill: string; ok: boolean }>();
-    for (const x of latest(p)?.items ?? []) {
+    const mine = new Map<string, { topic: string; skill: string; ok: boolean; at: string }>();
+    const r = latest(p);
+    for (const x of r?.items ?? []) {
       const k = `${x.topic}|${x.skill}`;
-      mine.set(k, { ...x, ok: x.ok && (mine.get(k)?.ok ?? true) });
+      mine.set(k, { ...x, ok: x.ok && (mine.get(k)?.ok ?? true), at: `${stageOf(r!).short} ข้อ ${x.no}` });
     }
     for (const [k, x] of mine) {
-      const e = m.get(k) ?? { topic: x.topic, skill: x.skill, n: 0, who: [] };
+      const e = m.get(k) ?? { topic: x.topic, skill: x.skill, n: 0, who: [], at: [] };
       e.n++;
+      if (!e.at.includes(x.at)) e.at.push(x.at);
       if (!x.ok) e.who.push(p.name);
       m.set(k, e);
     }
@@ -178,16 +218,26 @@ export function groupHtml(ps: Person[]) {
     <div class="tablewrap"><table class="topics"><thead><tr><th>หัวข้อ</th><th>เฉลี่ย</th>${have.map((p) => `<th><button type="button" data-p="${esc(p.key)}">${esc(p.name)}</button><small>${stageOf(latest(p)!).short}</small></th>`).join('')}</tr></thead>
     <tbody>${rows.map((r) => `<tr><th>${r.topic}</th>${cell(r.avg)}${r.per.map((x) => cell(x)).join('')}</tr>`).join('')}</tbody></table></div>${LEGEND}
     <h3>ทักษะที่พลาดเกินครึ่งกลุ่ม</h3>
-    ${missed.length ? `<ul class="missed">${missed.map((x) => `<li><b>${esc(x.skill)}</b><span>${esc(x.topic)} · เน้นใน${PACKS[x.topic]?.block ?? 'คาบสรุป'} · พลาด ${x.who.length}/${x.n} คน: ${x.who.map(esc).join(', ')}</span></li>`).join('')}</ul>`
+    ${missed.length ? `<ul class="missed">${missed.map((x) => `<li><b>${esc(x.skill)}</b><span>${x.at.join(', ')} · ${esc(x.topic)} · ทวนใน${PACKS[x.topic]?.block ?? 'คาบสรุป'} · พลาด ${x.who.length}/${x.n} คน: ${x.who.map(esc).join(', ')}</span></li>`).join('')}</ul>`
       : `<p class="hint">${have.length < 2 ? 'ต้องมีผลอย่างน้อย 2 คนก่อน' : 'ไม่มีทักษะที่พลาดเกินครึ่งกลุ่ม'}</p>`}`;
 }
 
 const MARK = { done: 'ถึงเป้า', miss: 'ยังไม่ถึง', wait: 'รอวัด' };
 
-export function personHtml(p: Person, saved: Saved | undefined, online: Record<string, boolean>) {
-  const g = goals(p, saved);
+/** Link to the bank, this student's level per topic, and the two things the teacher can set for goal 4 */
+function bankHtml(saved: Saved | undefined, lv?: Levels) {
+  const ok = lv?.state === 'ok' && lv.roster.length > 0;
+  return `<h3>ระดับในคลังโจทย์กลาง</h3>
+    ${ok && lv.topics ? `<ul class="levels">${Object.entries(lv.topics).map(([t, x]) => `<li><b>${t}</b><span class="${x.lv === null ? '' : x.lv >= 2 ? 'good' : x.lv ? 'mid' : 'low'}">${x.lv === null ? 'ยังไม่อยู่ในคลัง' : LEVELS[x.lv]}${x.review ? ' · ถึงรอบทบทวน' : ''}</span></li>`).join('')}</ul>` : ''}
+    <p><a href="/qbank/" target="_blank" rel="noopener">เปิดคลังโจทย์กลาง</a> <small>สั่งการบ้านและดูความก้าวหน้ารายข้อ${ok ? (lv.at ? ` · ผลที่อ่านได้ถึง ${new Date(lv.at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })} เปิดคลังเพื่อดึงผลใหม่` : ' · ยังไม่เคยดึงผลจากห้องเรียน เปิดคลังหนึ่งครั้งก่อน') : ''}</small></p>
+    <div class="set">${ok ? `<label>ชื่อในคลัง <select id="gBank"><option value="">ให้ระบบหาเอง</option>${lv.roster.map((s) => `<option value="${esc(s.sid)}"${(saved?.bank ?? lv.sid) === s.sid ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>` : ''}
+      <label>เป้าจำนวนหัวข้อระดับลึก <input id="gDeep" type="number" inputmode="numeric" min="0" max="8" value="${saved?.deep ?? DEEP}"></label></div>`;
+}
+
+export function personHtml(p: Person, saved: Saved | undefined, online: Record<string, boolean>, lv?: Levels) {
+  const g = goals(p, saved, lv);
   const last = latest(p);
-  const fix = last ? weakest(p, last) : [];
+  const fix = repairs(p, lv);
   const col = (f: (r: Result, quiz: string) => string) => STAGES.map((s) => (p.by[s.quiz] ? f(p.by[s.quiz], s.quiz) : '<td class="none">–</td>')).join('');
   const diff = (s: number) => { const d = Math.round(s - g.target!); return d >= 0 ? `+${d}` : `−${-d}`; };
   return `<h2>${esc(p.name)}</h2>
@@ -201,6 +251,7 @@ export function personHtml(p: Person, saved: Saved | undefined, online: Record<s
         const sk = missedSkills(p, w.topic);
         return `<li><b>${w.topic}</b> ${Math.round(w.now)}% · ${packHtml(w.topic, online)}${sk.length ? `<span>ยังพลาด: ${sk.map(esc).join(', ')}</span>` : ''}</li>`;
       }).join('')}</ol><button type="button" class="ghost" id="gPrint">พิมพ์ใบซ่อม</button>` : '<p>ได้เต็มทุกหัวข้อแล้ว</p>'}
+    ${bankHtml(saved, lv)}
     <h3>ความคืบหน้า</h3>
     <div class="tablewrap"><table class="topics"><thead><tr><th>หัวข้อ</th>${STAGES.map((s) => `<th>${p.by[s.quiz] ? `<button type="button" data-i="${p.by[s.quiz].i}">${s.short}</button>` : s.short}<small>${s.when}</small></th>`).join('')}</tr></thead>
     <tbody>${TOPICS.map((t) => `<tr><th>${t}</th>${col((r) => { const it = r.items.filter((x) => x.topic === t); return cell(pct(it), `${it.filter((x) => x.ok).length}/${it.length}`); })}</tr>`).join('')}</tbody>
@@ -214,10 +265,10 @@ export function personHtml(p: Person, saved: Saved | undefined, online: Record<s
 }
 
 /** Print-only repair sheet: topics, packs and missed skills. Never the private note. */
-export function repairHtml(p: Person, online: Record<string, boolean>) {
+export function repairHtml(p: Person, online: Record<string, boolean>, lv?: Levels) {
   const last = latest(p)!;
   return `<h1>ใบซ่อม · ${esc(p.name)}</h1><p>จากผล${stageOf(last).short} · ${new Date(last.at).toLocaleDateString('th-TH', { dateStyle: 'long' })}</p>
-    ${weakest(p, last).map((w, i) => {
+    ${repairs(p, lv).map((w, i) => {
       const k = packLink(w.topic, online);
       return `<h2>${i + 1}. ${w.topic} (${Math.round(w.now)}%)</h2><p>ทำ: ${k.title} · scitem.net${k.href}</p><ul>${missedSkills(p, w.topic).map((s) => `<li>☐ ${esc(s)}</li>`).join('')}</ul>`;
     }).join('')}`;
@@ -253,7 +304,8 @@ export function setName(st: State, k: string, v: string) {
 const joinSaved = (a: Saved | undefined, b: Saved): Saved => {
   const note = [...new Set([a?.note, b.note].filter(Boolean))].join('\n');
   const target = a?.target ?? b.target;
-  return { ...(target === undefined ? {} : { target }), ...(note ? { note } : {}) };
+  const deep = a?.deep ?? b.deep, bank = a?.bank ?? b.bank;
+  return { ...(target === undefined ? {} : { target }), ...(note ? { note } : {}), ...(deep === undefined ? {} : { deep }), ...(bank ? { bank } : {}) };
 };
 
 /** Backup file into the current state: the file's targets win, no note is lost */

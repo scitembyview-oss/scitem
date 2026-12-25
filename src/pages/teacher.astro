@@ -97,8 +97,9 @@ const share = [
   import { evalAns, same, canon } from '../lib/answer';
   import { gateHtml, type GateInfo } from '../lib/gates';
   import { SHEET_URL, CLASS_SHEET_URL } from '../data/catalog';
-  import { STAGES, PACKS, people, groupHtml, personHtml, repairHtml, namesHtml, setName, mergeState, nameKey, autoTarget, pct, type Result, type Saved } from '../lib/goals';
+  import { STAGES, PACKS, people, groupHtml, personHtml, repairHtml, namesHtml, setName, mergeState, nameKey, autoTarget, pct, DEEP, type Levels, type Result, type Saved } from '../lib/goals';
   import { openStore, type Store } from '../lib/goals-store';
+  import { loadBank, bankSid, type Bank } from '../lib/bank';
 
   type Q = { label: string; kind: 'num' | 'mc'; answers?: string[]; answer?: number; solution: string;
     topic?: string; skill?: string; level?: string; traps?: string[] };
@@ -232,8 +233,27 @@ const share = [
 
   const results = (): Result[] => all.map((r, i) => ({ r, i })).filter(({ r }) => keys![r.quiz] && STAGES.some((s) => s.quiz === r.quiz)).map(({ r, i }) => ({
     quiz: r.quiz, name: r.name, at: r.at, i, secs: r.secs.reduce((a, b) => a + (b || 0), 0),
-    items: keys![r.quiz].questions.map((q, k) => ({ topic: q.topic ?? '', skill: q.skill ?? q.label, ok: grade(q, r.answers[k] ?? ''), blank: !(r.answers[k] ?? '').replace(/\|/g, '') })),
+    items: keys![r.quiz].questions.map((q, k) => ({ topic: q.topic ?? '', skill: q.skill ?? q.label, no: k + 1, ok: grade(q, r.answers[k] ?? ''), blank: !(r.answers[k] ?? '').replace(/\|/g, '') })),
   }));
+
+  // Levels of the central bank, read once per login when the tab is first opened
+  let bank: Bank | 'loading' | 'error' = 'loading';
+  let bankAsked = false;
+  function levels(key: string): Levels {
+    if (typeof bank === 'string') return { state: bank, topics: null, at: 0, roster: [], sid: '' };
+    const sid = bankSid(bank, key, store?.state.people[key]?.bank);
+    return { state: 'ok', topics: sid ? bank.topics[sid] : null, at: bank.at, roster: bank.roster, sid };
+  }
+  async function lookAtBank() {
+    if (bankAsked) return;
+    bankAsked = true;
+    const mine = pw;
+    let got: typeof bank;
+    try { got = await loadBank(mine); } catch { got = 'error'; bankAsked = false; }
+    if (pw !== mine) return; // logged out meanwhile
+    bank = got;
+    if (!$('gBody').contains(document.activeElement)) drawGoals();
+  }
 
   function drawGoals() {
     if (!keys || !store) return;
@@ -241,7 +261,7 @@ const share = [
     const p = ps.find((x) => x.key === who);
     if (!p) who = '';
     $('gPick').innerHTML = `<div class="pick">${[{ key: '', name: 'ทั้งกลุ่ม' }, ...ps].map((x) => `<button type="button" data-p="${esc(x.key)}" aria-pressed="${x.key === who}">${esc(x.name)}</button>`).join('')}</div>`;
-    $('gBody').innerHTML = p ? personHtml(p, store.state.people[p.key], online) : groupHtml(ps);
+    $('gBody').innerHTML = p ? personHtml(p, store.state.people[p.key], online, levels(p.key)) : groupHtml(ps);
     $('gNames').innerHTML = namesHtml(rs, store.state);
   }
 
@@ -268,7 +288,7 @@ const share = [
     const t = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-tab]')?.dataset.tab;
     if (!t) return;
     setTab(t as typeof tab);
-    if (t === 'goals') lookForPacks();
+    if (t === 'goals') { lookForPacks(); lookAtBank(); }
     else draw(); // joined or hidden names also change the gate table
   });
   $('goals').addEventListener('click', (e) => {
@@ -280,7 +300,7 @@ const share = [
     else if (b.id === 'gPrint') {
       const p = people(results(), store.state).find((x) => x.key === who);
       if (!p) return;
-      $('gSheet').innerHTML = repairHtml(p, online);
+      $('gSheet').innerHTML = repairHtml(p, online, levels(p.key));
       document.body.classList.add('repair');
       window.addEventListener('afterprint', () => { document.body.classList.remove('repair'); $('gSheet').innerHTML = ''; }, { once: true });
       window.print();
@@ -300,6 +320,12 @@ const share = [
       const r = people(results(), store.state).find((x) => x.key === who)?.by['ready-1'];
       if (t.value.trim() === '' || !Number.isFinite(v) || (r && v === autoTarget(pct(r.items)!))) delete editing().target;
       else editing().target = Math.min(100, Math.max(0, v));
+    } else if (t.id === 'gDeep') {
+      const v = Math.round(Number(t.value));
+      if (t.value.trim() === '' || !Number.isFinite(v) || v === DEEP) delete editing().deep;
+      else editing().deep = Math.min(8, Math.max(0, v));
+    } else if (t.id === 'gBank') {
+      if (t.value) editing().bank = t.value; else delete editing().bank;
     } else if (t.dataset.name !== undefined) setName(store.state, t.dataset.name, t.value);
     else return;
     saveGoals();
@@ -647,6 +673,8 @@ const share = [
     all = [];
     store = null;
     who = '';
+    bank = 'loading';
+    bankAsked = false;
     goalMsg('');
     for (const id of ['gPick', 'gBody', 'gNames', 'gSheet']) $(id).innerHTML = '';
     $('tabs').hidden = true;
@@ -731,6 +759,14 @@ const share = [
   #goals :global(.goals .done em) { background: #e7f8ef; color: #146c33; }
   #goals :global(.goals .miss em) { background: #fdecea; color: #9a3322; }
   #goals :global(.goals span) { grid-column: 1 / -1; color: var(--muted); font-size: 0.95rem; }
+  #goals :global(.levels) { list-style: none; margin: 0 0 10px; padding: 0; }
+  #goals :global(.levels li) { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 6px 0; border-top: 1px solid var(--border); }
+  #goals :global(.levels span) { border-radius: 8px; padding: 2px 10px; font-size: 0.92rem; }
+  #goals :global(.levels .good) { background: #e7f8ef; color: #146c33; }
+  #goals :global(.levels .mid) { background: #fff4d6; color: #7a4d00; }
+  #goals :global(.levels .low) { background: #fdecea; color: #9a3322; }
+  #goals :global(.set) { display: grid; gap: 8px; justify-items: start; }
+  #goals :global(#gDeep) { width: 4.5em; }
   #goals :global(.fix li) { margin-bottom: 8px; }
   #goals :global(.fix span) { display: block; color: var(--muted); font-size: 0.92rem; }
   #goals :global(.topics small) { display: block; color: var(--muted); font-size: 0.75rem; font-weight: 400; line-height: 1.2; }
